@@ -1,0 +1,1657 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - BioMotion Analytics</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --accent: #4cc9f0;
+            --success: #4bb543;
+            --warning: #ff9e00;
+            --danger: #dc3545;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --sidebar: #1a1a2e;
+            --header: #16213e;
+            --card: #2d3047;
+            --card-hover: #373a56;
+            --text-primary: #ffffff;
+            --text-secondary: #b8b8b8;
+            --bg-gradient: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            overflow-x: hidden;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background: var(--sidebar);
+            padding: 20px 0;
+            height: 100vh;
+            position: fixed;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.3);
+            z-index: 100;
+            transition: all 0.3s ease;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 0 20px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .logo i {
+            color: var(--accent);
+            font-size: 1.8rem;
+        }
+
+        .logo span {
+            font-size: 1.3rem;
+            font-weight: 700;
+            background: linear-gradient(to right, var(--accent), var(--primary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-links {
+            list-style: none;
+            padding: 0 15px;
+        }
+
+        .nav-links li {
+            margin-bottom: 10px;
+        }
+
+        .nav-links a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 15px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            background: var(--primary);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .nav-links i {
+            width: 20px;
+            text-align: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 260px;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--header);
+            padding: 15px 25px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .logout-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .logout-btn:hover {
+            background: #c82333;
+        }
+
+        /* Onboarding Section */
+        .onboarding-section {
+            background: var(--card);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .onboarding-step {
+            display: none;
+        }
+
+        .onboarding-step.active {
+            display: block;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(76, 201, 240, 0.2);
+        }
+
+        textarea.form-control {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-2px);
+        }
+
+        /* Choice Section */
+        .choice-section {
+            background: var(--card);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            text-align: center;
+        }
+
+        .choice-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 30px;
+        }
+
+        .choice-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            cursor: pointer;
+        }
+
+        .choice-card:hover {
+            border-color: var(--primary);
+            background: var(--card-hover);
+            transform: translateY(-5px);
+        }
+
+        .choice-icon {
+            width: 80px;
+            height: 80px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 2rem;
+        }
+
+        .demo-badge {
+            background: var(--warning);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-top: 10px;
+            display: inline-block;
+        }
+
+        /* Plan Selection */
+        .plan-section {
+            background: var(--card);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .plan-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-top: 25px;
+        }
+
+        .plan-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .plan-card.featured {
+            border-color: var(--accent);
+            transform: scale(1.05);
+            box-shadow: 0 10px 20px rgba(76, 201, 240, 0.2);
+        }
+
+        .plan-card.featured::before {
+            content: "Most Popular";
+            position: absolute;
+            top: 15px;
+            right: -30px;
+            background: var(--accent);
+            color: white;
+            padding: 5px 30px;
+            font-size: 0.8rem;
+            transform: rotate(45deg);
+        }
+
+        .plan-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            color: var(--accent);
+        }
+
+        .plan-price {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            color: var(--text-primary);
+        }
+
+        .plan-features {
+            list-style: none;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .plan-features li {
+            padding: 8px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .plan-features li i {
+            color: var(--success);
+        }
+
+        .feature-selection {
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .feature-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            transition: all 0.3s;
+        }
+
+        .feature-checkbox:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .feature-checkbox input {
+            margin: 0;
+        }
+
+        .select-plan-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+            font-size: 1rem;
+            font-weight: 500;
+        }
+
+        .select-plan-btn:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        /* Dashboard Content */
+        .dashboard-content {
+            display: none;
+        }
+
+        .dashboard-content.active {
+            display: block;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .card h3 {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card h3 i {
+            font-size: 1.5rem;
+        }
+
+        /* Analysis Reports */
+        .report-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .report-modal-content {
+            background: var(--card);
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 90%;
+            max-height: 90%;
+            overflow-y: auto;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .report-modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .report-body {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 10px;
+            max-height: 60vh;
+            overflow-y: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+            line-height: 1.4;
+            margin: 20px 0;
+        }
+
+        .reports-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+
+        .reports-table th, .reports-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .reports-table th {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--accent);
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-right: 5px;
+            transition: background 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .view-btn {
+            background: var(--primary);
+            color: white;
+        }
+
+        .delete-btn {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Features Grid */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .feature-card {
+            background: var(--card);
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+
+        .feature-card.active {
+            border-color: var(--accent);
+            background: rgba(76, 201, 240, 0.1);
+        }
+
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 15px;
+            font-size: 1.8rem;
+        }
+
+        .feature-card h4 {
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .access-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .access-btn:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        .access-btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Progress Section */
+        .progress-section {
+            background: var(--card);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .progress-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 70px;
+            }
+            .sidebar .logo span, .sidebar .nav-links span {
+                display: none;
+            }
+            .main-content {
+                margin-left: 70px;
+            }
+            .form-grid, .choice-cards {
+                grid-template-columns: 1fr;
+            }
+            .plan-cards {
+                grid-template-columns: 1fr;
+            }
+            .plan-card.featured {
+                transform: none;
+            }
+        }
+
+        /* Loading Spinner */
+        .loading-spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--accent);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Toast Notifications */
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 8px;
+            color: white;
+            z-index: 1001;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            transform: translateX(150%);
+            transition: transform 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast.success {
+            background: var(--success);
+        }
+
+        .toast.error {
+            background: var(--danger);
+        }
+
+        .toast.warning {
+            background: var(--warning);
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: var(--accent);
+        }
+
+        /* Mobile Menu Toggle */
+        .mobile-menu-toggle {
+            display: none;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            width: 40px;
+            height: 40px;
+            font-size: 1.2rem;
+            z-index: 101;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .mobile-menu-toggle {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .sidebar {
+                transform: translateX(-100%);
+            }
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            .main-content {
+                margin-left: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Mobile Menu Toggle -->
+    <button class="mobile-menu-toggle" id="mobileMenuToggle">
+        <i class="fas fa-bars"></i>
+    </button>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="logo">
+            <i class="fas fa-chart-line"></i>
+            <span>BioMotion</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="#" class="active" onclick="showSection('dashboard')"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+            <li><a href="#" onclick="showSection('analysis')"><i class="fas fa-chart-bar"></i> <span>Analysis Reports</span></a></li>
+            <li><a href="#" onclick="showSection('features')"><i class="fas fa-cogs"></i> <span>Features</span></a></li>
+            <li><a href="#" onclick="redirectTo('/progress')"><i class="fas fa-running"></i> <span>Progress Tracking</span></a></li>
+            <li><a href="#" onclick="redirectTo('/setting')"><i class="fas fa-cog"></i> <span>Settings</span></a></li>
+            <li><a href="#" onclick="redirectTo('/help')"><i class="fas fa-question-circle"></i> <span>Help</span></a></li>
+        </ul>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <div class="header">
+            <h1>Dashboard</h1>
+            <div class="user-info">
+                <div class="user-avatar" id="userAvatar">U</div>
+                <div>
+                    <div id="userName">Loading...</div>
+                    <div style="font-size: 0.8rem; color: #b8b8b8;" id="userPlan">No Plan Selected</div>
+                </div>
+                <button class="logout-btn" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
+            </div>
+        </div>
+
+        <!-- Onboarding Section (Shows only for new users) -->
+        <div class="onboarding-section" id="onboardingSection">
+            <div class="onboarding-step active" id="step1">
+                <h2>Welcome! Let's Get Started</h2>
+                <p>Please provide some essential details to personalize your experience.</p>
+                
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="age">Age</label>
+                        <input type="number" id="age" class="form-control" placeholder="Enter your age" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="height">Height (cm)</label>
+                        <input type="number" id="height" class="form-control" placeholder="Enter your height" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="weight">Weight (kg)</label>
+                        <input type="number" id="weight" class="form-control" placeholder="Enter your weight" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender" class="form-control" required>
+                            <option value="">Select gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="medicalHistory">Medical History</label>
+                        <textarea id="medicalHistory" class="form-control" placeholder="Describe any medical conditions, surgeries, or ongoing treatments..."></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label for="disabilities">Physical Disabilities or Limitations</label>
+                        <textarea id="disabilities" class="form-control" placeholder="Describe any physical disabilities, limitations, or chronic pain..."></textarea>
+                    </div>
+                </div>
+                
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="saveUserDetails()">
+                        <span id="saveBtnText">Save & Continue</span>
+                        <div class="loading-spinner" id="saveBtnSpinner" style="display: none;"></div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Choice Section (Shows after onboarding) -->
+        <div class="choice-section" id="choiceSection" style="display: none;">
+            <h2>Choose Your Path</h2>
+            <p>Start with a free demo or choose a plan that fits your needs</p>
+            
+            <div class="choice-cards">
+                <div class="choice-card" onclick="selectDemo()">
+                    <div class="choice-icon">
+                        <i class="fas fa-play-circle"></i>
+                    </div>
+                    <h3>Try Demo</h3>
+                    <p>Experience our features with limited access</p>
+                    <div class="demo-badge" id="demoCount">3 Demos Available</div>
+                </div>
+                
+                <div class="choice-card" onclick="showPlanSelection()">
+                    <div class="choice-icon">
+                        <i class="fas fa-crown"></i>
+                    </div>
+                    <h3>Choose Plan</h3>
+                    <p>Get full access to all features with a subscription</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Plan Selection Section -->
+        <div class="plan-section" id="planSection" style="display: none;">
+            <h2>Select Your Plan</h2>
+            <p>Choose the plan that best fits your biomechanical analysis needs</p>
+            
+            <div class="plan-cards">
+                <div class="plan-card">
+                    <h3>Basic Plan</h3>
+                    <div class="plan-price">$29<span style="font-size: 1rem;">/month</span></div>
+                    <div class="feature-selection">
+                        <p><strong>Select 1 Feature:</strong></p>
+                        <div class="feature-checkbox">
+                            <input type="radio" name="basicFeature" value="gait" id="basicGait">
+                            <label for="basicGait">Gait Analysis</label>
+                        </div>
+                        <div class="feature-checkbox">
+                            <input type="radio" name="basicFeature" value="fitness" id="basicFitness">
+                            <label for="basicFitness">AI Fitness Tutor</label>
+                        </div>
+                        <div class="feature-checkbox">
+                            <input type="radio" name="basicFeature" value="violence" id="basicViolence">
+                            <label for="basicViolence">Violence Detection</label>
+                        </div>
+                    </div>
+                    <button class="select-plan-btn" onclick="selectPlan('basic')">Select Basic Plan</button>
+                </div>
+                
+                <div class="plan-card featured">
+                    <h3>Pro Plan</h3>
+                    <div class="plan-price">$49<span style="font-size: 1rem;">/month</span></div>
+                    <div class="feature-selection">
+                        <p><strong>Select 2 Features:</strong></p>
+                        <div class="feature-checkbox">
+                            <input type="checkbox" name="proFeature" value="gait" id="proGait">
+                            <label for="proGait">Gait Analysis</label>
+                        </div>
+                        <div class="feature-checkbox">
+                            <input type="checkbox" name="proFeature" value="fitness" id="proFitness">
+                            <label for="proFitness">AI Fitness Tutor</label>
+                        </div>
+                        <div class="feature-checkbox">
+                            <input type="checkbox" name="proFeature" value="violence" id="proViolence">
+                            <label for="proViolence">Violence Detection</label>
+                        </div>
+                    </div>
+                    <button class="select-plan-btn" onclick="selectPlan('pro')">Select Pro Plan</button>
+                </div>
+                
+                <div class="plan-card">
+                    <h3>Premium Plan</h3>
+                    <div class="plan-price">$79<span style="font-size: 1rem;">/month</span></div>
+                    <div class="feature-selection">
+                        <p><strong>All Features Included:</strong></p>
+                        <div class="feature-checkbox">
+                            <input type="checkbox" checked disabled>
+                            <label>Gait Analysis</label>
+                        </div>
+                        <div class="feature-checkbox">
+                            <input type="checkbox" checked disabled>
+                            <label>AI Fitness Tutor</label>
+                        </div>
+                        <div class="feature-checkbox">
+                            <input type="checkbox" checked disabled>
+                            <label>Violence Detection</label>
+                        </div>
+                    </div>
+                    <button class="select-plan-btn" onclick="selectPlan('premium')">Select Premium Plan</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Content (Shows after plan selection) -->
+        <div class="dashboard-content" id="dashboardContent">
+            <!-- Dashboard Overview -->
+            <div class="dashboard-section active" id="dashboardSection">
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <h3><i class="fas fa-user"></i> Profile Summary</h3>
+                        <div id="profileSummary">Loading...</div>
+                    </div>
+                    <div class="card">
+                        <h3><i class="fas fa-crown"></i> Current Plan</h3>
+                        <div id="currentPlanDisplay">No active plan</div>
+                        <div class="plan-price" id="planPriceDisplay">$0/month</div>
+                    </div>
+                    <div class="card">
+                        <h3><i class="fas fa-chart-line"></i> Usage Statistics</h3>
+                        <p>Analyses Completed: <span id="analysesCount">0</span></p>
+                        <p>Last Activity: <span id="lastActivity">Never</span></p>
+                    </div>
+                </div>
+
+                <div class="features-grid" id="featuresGrid">
+                    <!-- Features will be dynamically loaded here -->
+                </div>
+            </div>
+
+            <!-- Analysis Reports Section -->
+            <div class="dashboard-section" id="analysisSection">
+                <div class="card">
+                    <h3><i class="fas fa-chart-bar"></i> Analysis Reports</h3>
+                    <p>View and manage your biomechanical analysis reports.</p>
+                    
+                    <table class="reports-table">
+                        <thead>
+                            <tr>
+                                <th>Feature</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reportsTable">
+                            <tr>
+                                <td colspan="4" style="text-align: center;">No analysis reports yet. Complete your first analysis to see reports here.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Features Section -->
+            <div class="dashboard-section" id="featuresSection">
+                <div class="card">
+                    <h3><i class="fas fa-cogs"></i> Your Features</h3>
+                    <p>Access your subscribed features and tools.</p>
+                    
+                    <div class="features-grid" id="subscribedFeatures">
+                        <!-- Subscribed features will be dynamically loaded here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer"></div>
+
+    <script>
+    // User data and state management
+    let currentUser = null;
+    let userProfile = null;
+    let userPlan = null;
+    let demoCount = 3;
+
+    // Initialize dashboard
+    document.addEventListener('DOMContentLoaded', function() {
+        // Mobile menu toggle
+        document.getElementById('mobileMenuToggle').addEventListener('click', function() {
+            document.getElementById('sidebar').classList.toggle('active');
+        });
+        
+        checkAuthentication();
+    });
+
+    // Check if user is authenticated
+    async function checkAuthentication() {
+        try {
+            const response = await fetch('/api/current_user');
+            const data = await response.json();
+            
+            if (data.user) {
+                currentUser = data.user;
+                await loadUserData();
+            } else {
+                window.location.href = '/';
+            }
+        } catch (error) {
+            console.error('Authentication check failed:', error);
+            window.location.href = '/';
+        }
+    }
+
+    // Load user data from MongoDB
+    async function loadUserData() {
+        try {
+            // Fetch user profile and plan data from backend
+            const userResponse = await fetch(`/api/user_data`);
+            if (userResponse.ok) {
+                const userData = await userResponse.json();
+                userProfile = userData.profile || null;
+                userPlan = userData.plan || null;
+                demoCount = userData.demoCount || 3;
+            }
+            
+            updateUserInterface();
+            checkUserOnboarding();
+        } catch (error) {
+            console.error('Error loading user data:', error);
+            showToast('Error loading user data', 'error');
+        }
+    }
+
+    // Check if user needs onboarding
+    function checkUserOnboarding() {
+        if (!userProfile) {
+            // Show onboarding for new users
+            document.getElementById('onboardingSection').style.display = 'block';
+            document.getElementById('dashboardContent').style.display = 'none';
+        } else if (!userPlan) {
+            // Show choice section for users without plan
+            document.getElementById('onboardingSection').style.display = 'none';
+            document.getElementById('choiceSection').style.display = 'block';
+            document.getElementById('dashboardContent').style.display = 'none';
+            updateDemoCountDisplay();
+        } else {
+            // Show full dashboard for users with plan
+            document.getElementById('onboardingSection').style.display = 'none';
+            document.getElementById('choiceSection').style.display = 'none';
+            document.getElementById('dashboardContent').style.display = 'block';
+            loadDashboardData();
+        }
+    }
+
+    // Update user interface with current data
+    function updateUserInterface() {
+        if (currentUser) {
+            document.getElementById('userName').textContent = currentUser.username;
+            document.getElementById('userAvatar').textContent = currentUser.username.charAt(0).toUpperCase();
+            
+            if (userPlan) {
+                document.getElementById('userPlan').textContent = `${userPlan.name} User`;
+            }
+        }
+    }
+
+    // Update demo count display
+    function updateDemoCountDisplay() {
+        document.getElementById('demoCount').textContent = `${demoCount} Demos Available`;
+    }
+
+    // Save user details from onboarding
+    async function saveUserDetails() {
+        const userDetails = {
+            age: document.getElementById('age').value,
+            height: document.getElementById('height').value,
+            weight: document.getElementById('weight').value,
+            gender: document.getElementById('gender').value,
+            medicalHistory: document.getElementById('medicalHistory').value,
+            disabilities: document.getElementById('disabilities').value,
+            onboardingCompleted: true,
+            createdAt: new Date().toISOString()
+        };
+
+        // Validate required fields
+        if (!userDetails.age || !userDetails.height || !userDetails.weight || !userDetails.gender) {
+            showToast('Please fill in all required fields (Age, Height, Weight, Gender)', 'error');
+            return;
+        }
+
+        // Show loading state
+        const saveBtn = document.querySelector('.btn-primary');
+        const saveBtnText = document.getElementById('saveBtnText');
+        const saveBtnSpinner = document.getElementById('saveBtnSpinner');
+        
+        saveBtnText.textContent = 'Saving...';
+        saveBtnSpinner.style.display = 'inline-block';
+        saveBtn.disabled = true;
+
+        try {
+            // Save to MongoDB
+            const response = await fetch('/api/save_profile', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(userDetails)
+            });
+
+            if (response.ok) {
+                userProfile = userDetails;
+                
+                // Move to choice section
+                document.getElementById('onboardingSection').style.display = 'none';
+                document.getElementById('choiceSection').style.display = 'block';
+                updateDemoCountDisplay();
+                showToast('Profile saved successfully!', 'success');
+            } else {
+                const error = await response.json();
+                showToast('Error saving profile: ' + error.error, 'error');
+            }
+        } catch (error) {
+            console.error('Error saving profile:', error);
+            showToast('Error saving profile. Please try again.', 'error');
+        } finally {
+            // Reset button state
+            saveBtnText.textContent = 'Save & Continue';
+            saveBtnSpinner.style.display = 'none';
+            saveBtn.disabled = false;
+        }
+    }
+
+    // Select demo option
+    async function selectDemo() {
+        if (demoCount <= 0) {
+            showToast('You have no demo credits remaining. Please choose a plan to continue.', 'warning');
+            return;
+        }
+
+        try {
+            // Update demo count in database
+            const response = await fetch('/api/use_demo', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                demoCount = data.demoCount;
+                
+                // Set temporary demo plan
+                userPlan = {
+                    name: 'Demo',
+                    type: 'demo',
+                    price: 0,
+                    features: ['gait', 'fitness', 'violence'],
+                    demoCredits: demoCount
+                };
+                
+                // Redirect to movement analysis
+                redirectTo('/movement');
+            } else {
+                showToast('Error using demo. Please try again.', 'error');
+            }
+        } catch (error) {
+            console.error('Error using demo:', error);
+            showToast('Error using demo. Please try again.', 'error');
+        }
+    }
+
+    // Show plan selection
+    function showPlanSelection() {
+        document.getElementById('choiceSection').style.display = 'none';
+        document.getElementById('planSection').style.display = 'block';
+    }
+
+    // Select a plan
+    async function selectPlan(planType) {
+        let planName, price, maxFeatures;
+        let selectedFeatures = [];
+
+        switch(planType) {
+            case 'basic':
+                planName = 'Basic Plan';
+                price = 29;
+                maxFeatures = 1;
+                // Get selected feature for basic plan
+                const basicFeature = document.querySelector('input[name="basicFeature"]:checked');
+                if (!basicFeature) {
+                    showToast('Please select one feature for the Basic Plan', 'warning');
+                    return;
+                }
+                selectedFeatures = [basicFeature.value];
+                break;
+                
+            case 'pro':
+                planName = 'Pro Plan';
+                price = 49;
+                maxFeatures = 2;
+                // Get selected features for pro plan
+                const proFeatures = document.querySelectorAll('input[name="proFeature"]:checked');
+                if (proFeatures.length !== 2) {
+                    showToast('Please select exactly 2 features for the Pro Plan', 'warning');
+                    return;
+                }
+                selectedFeatures = Array.from(proFeatures).map(f => f.value);
+                break;
+                
+            case 'premium':
+                planName = 'Premium Plan';
+                price = 79;
+                maxFeatures = 3;
+                selectedFeatures = ['gait', 'fitness', 'violence'];
+                break;
+        }
+
+        try {
+            // Save plan selection to MongoDB
+            const planData = {
+                name: planName,
+                type: planType,
+                price: price,
+                features: selectedFeatures,
+                subscribedAt: new Date().toISOString()
+            };
+
+            const response = await fetch('/api/save_plan', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(planData)
+            });
+
+            if (response.ok) {
+                userPlan = planData;
+                
+                // Update UI and show dashboard
+                updateUserInterface();
+                document.getElementById('planSection').style.display = 'none';
+                document.getElementById('dashboardContent').style.display = 'block';
+                await loadDashboardData();
+                
+                showToast(`Thank you for choosing the ${planName}! You now have access to your selected features.`, 'success');
+            } else {
+                const error = await response.json();
+                showToast('Error saving plan: ' + error.error, 'error');
+            }
+        } catch (error) {
+            console.error('Error saving plan:', error);
+            showToast('Error saving plan. Please try again.', 'error');
+        }
+    }
+
+    // Load dashboard data
+    async function loadDashboardData() {
+        await updateProfileSummary();
+        updatePlanDisplay();
+        loadSubscribedFeatures();
+        await loadAnalysisReports();
+    }
+
+    // Update profile summary
+    function updateProfileSummary() {
+        if (userProfile) {
+            document.getElementById('profileSummary').innerHTML = `
+                <p><strong>Age:</strong> ${userProfile.age} years</p>
+                <p><strong>Height:</strong> ${userProfile.height} cm</p>
+                <p><strong>Weight:</strong> ${userProfile.weight} kg</p>
+                <p><strong>Gender:</strong> ${userProfile.gender}</p>
+            `;
+        }
+    }
+
+    // Update plan display
+    function updatePlanDisplay() {
+        if (userPlan) {
+            document.getElementById('currentPlanDisplay').textContent = userPlan.name;
+            document.getElementById('planPriceDisplay').textContent = `$${userPlan.price}/month`;
+            document.getElementById('userPlan').textContent = `${userPlan.name} User`;
+        }
+    }
+
+    // Load subscribed features
+    function loadSubscribedFeatures() {
+        const featuresGrid = document.getElementById('subscribedFeatures');
+        featuresGrid.innerHTML = '';
+
+        const features = {
+            'gait': { name: 'Gait Analysis', icon: 'fas fa-walking', description: 'Comprehensive walking and running pattern analysis', path: '/gait' },
+            'fitness': { name: 'AI Fitness Tutor', icon: 'fas fa-robot', description: 'Personalized workout plans with AI feedback', path: '/fitness' },
+            'violence': { name: 'Violence Detection', icon: 'fas fa-shield-alt', description: 'Real-time physical altercation monitoring', path: '/violence' }
+        };
+
+        if (userPlan && userPlan.features) {
+            userPlan.features.forEach(featureKey => {
+                const feature = features[featureKey];
+                if (feature) {
+                    const featureCard = document.createElement('div');
+                    featureCard.className = 'feature-card active';
+                    featureCard.innerHTML = `
+                        <div class="feature-icon">
+                            <i class="${feature.icon}"></i>
+                        </div>
+                        <h4>${feature.name}</h4>
+                        <p>${feature.description}</p>
+                        <button class="access-btn" onclick="redirectTo('${feature.path}')">
+                            <i class="fas fa-play"></i> Access Feature
+                        </button>
+                    `;
+                    featuresGrid.appendChild(featureCard);
+                }
+            });
+        } else {
+            featuresGrid.innerHTML = `
+                <div class="empty-state">
+                    <i class="fas fa-cogs"></i>
+                    <h3>No Features Available</h3>
+                    <p>Please select a plan to access features</p>
+                </div>
+            `;
+        }
+    }
+
+   // Load analysis reports from MongoDB
+async function loadAnalysisReports() {
+    const tableBody = document.getElementById('reportsTable');
+    
+    try {
+        const response = await fetch('/api/user_reports');
+        if (response.ok) {
+            const data = await response.json();
+            const reports = data.reports || [];
+            
+            if (reports.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" style="text-align: center;">
+                            <div class="empty-state">
+                                <i class="fas fa-file-alt"></i>
+                                <p>No analysis reports yet. Complete your first analysis to see reports here.</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tableBody.innerHTML = '';
+            reports.forEach(report => {
+                const row = document.createElement('tr');
+                
+                // Get the upload date/time - this is what we'll use for deletion
+                const uploadDateTime = report.uploaded_at;
+                
+                // Escape the content for the view report function
+                const escapedContent = report.content ? 
+                    report.content.replace(/`/g, '\\`').replace(/'/g, "\\'") : '';
+                
+                row.innerHTML = `
+                    <td>${report.type || 'Gait Analysis'}</td>
+                    <td>${new Date(report.uploaded_at).toLocaleDateString()}</td>
+                    <td><span style="color: var(--success)">Completed</span></td>
+                    <td>
+                        <button class="action-btn view-btn" onclick="viewReport('${uploadDateTime}', \`${escapedContent}\`)">
+                            <i class="fas fa-eye"></i> View
+                        </button>
+                        <button class="action-btn delete-btn" onclick="deleteReportByUploadTime('${uploadDateTime}')">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </td>
+                `;
+                // Store the upload time in data attribute for backup
+                row.setAttribute('data-upload-time', uploadDateTime);
+                row.setAttribute('data-report-content', report.content || '');
+                tableBody.appendChild(row);
+            });
+        }
+    } catch (error) {
+        console.error('Error loading reports:', error);
+        tableBody.innerHTML = `
+            <tr>
+                <td colspan="4" style="text-align: center; color: var(--danger);">
+                    <i class="fas fa-exclamation-triangle"></i> Error loading reports
+                </td>
+            </tr>
+        `;
+    }
+}
+
+// Delete report using upload date/time
+async function deleteReportByUploadTime(uploadDateTime) {
+    if (!confirm('Are you sure you want to delete this report?')) {
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/delete_report', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ 
+                uploadDateTime: uploadDateTime
+            })
+        });
+
+        const result = await response.json();
+        
+        if (response.ok) {
+            showToast('Report deleted successfully.', 'success');
+            await loadAnalysisReports(); // Refresh the reports list
+        } else {
+            showToast('Error deleting report: ' + result.error, 'error');
+        }
+    } catch (error) {
+        console.error('Error deleting report:', error);
+        showToast('Error deleting report. Please try again.', 'error');
+    }
+}
+
+// Update viewReport function to handle uploadDateTime as ID
+function viewReport(uploadDateTime, reportContent) {
+    // Create a modal to display the full report
+    const modal = document.createElement('div');
+    modal.className = 'report-modal';
+    
+    const modalContent = document.createElement('div');
+    modalContent.className = 'report-modal-content';
+    
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'report-modal-close';
+    closeBtn.innerHTML = '&times;';
+    
+    const reportTitle = document.createElement('h2');
+    reportTitle.textContent = 'Analysis Report';
+    
+    const reportBody = document.createElement('div');
+    reportBody.className = 'report-body';
+    reportBody.textContent = reportContent || 'Report content not available.';
+    
+    // Action buttons
+    const actionButtons = document.createElement('div');
+    actionButtons.style.cssText = `
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+        justify-content: center;
+    `;
+    
+    const downloadBtn = document.createElement('button');
+    downloadBtn.textContent = 'Download Report';
+    downloadBtn.className = 'btn btn-primary';
+    downloadBtn.onclick = () => downloadReportContent(reportContent, 'analysis-report.txt');
+    
+    const closeModalBtn = document.createElement('button');
+    closeModalBtn.textContent = 'Close';
+    closeModalBtn.className = 'btn btn-outline';
+    closeModalBtn.onclick = () => document.body.removeChild(modal);
+    
+    actionButtons.appendChild(downloadBtn);
+    actionButtons.appendChild(closeModalBtn);
+    
+    // Close modal when clicking outside
+    modal.onclick = (e) => {
+        if (e.target === modal) {
+            document.body.removeChild(modal);
+        }
+    };
+    
+    closeBtn.onclick = () => document.body.removeChild(modal);
+    
+    // Assemble modal
+    modalContent.appendChild(closeBtn);
+    modalContent.appendChild(reportTitle);
+    modalContent.appendChild(reportBody);
+    modalContent.appendChild(actionButtons);
+    modal.appendChild(modalContent);
+    
+    // Add modal to page
+    document.body.appendChild(modal);
+}
+
+    // Helper function to download report content
+    function downloadReportContent(content, filename) {
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+
+//    // Delete report function in frontend
+//     async function deleteReport(reportId) {
+//         if (!confirm('Are you sure you want to delete this report?')) {
+//             return;
+//         }
+
+//         try {
+//             const response = await fetch('/api/delete_report', {
+//                 method: 'POST',
+//                 headers: {
+//                     'Content-Type': 'application/json',
+//                 },
+//                 body: JSON.stringify({ 
+//                     reportId: reportId  // This should be the actual report ID
+//                 })
+//             });
+
+//             const result = await response.json();
+            
+//             if (response.ok) {
+//                 showToast('Report deleted successfully.', 'success');
+//                 await loadAnalysisReports(); // Refresh the reports list
+//             } else {
+//                 showToast('Error deleting report: ' + result.error, 'error');
+//             }
+//         } catch (error) {
+//             console.error('Error deleting report:', error);
+//             showToast('Error deleting report. Please try again.', 'error');
+//         }
+//     }
+
+    // Show different sections
+    function showSection(section) {
+        // Hide all sections
+        document.querySelectorAll('.dashboard-section').forEach(section => {
+            section.classList.remove('active');
+        });
+        
+        // Show selected section
+        document.getElementById(section + 'Section').classList.add('active');
+        
+        // Update navigation
+        document.querySelectorAll('.nav-links a').forEach(link => {
+            link.classList.remove('active');
+        });
+        event.target.classList.add('active');
+        
+        // Close mobile menu if open
+        if (window.innerWidth <= 768) {
+            document.getElementById('sidebar').classList.remove('active');
+        }
+    }
+
+    // Redirect to different pages
+    function redirectTo(path) {
+        window.location.href = path;
+    }
+
+    // Logout function
+    async function logout() {
+        try {
+            await fetch('/api/logout', { method: 'POST' });
+            window.location.href = '/';
+        } catch (error) {
+            console.error('Logout error:', error);
+            window.location.href = '/';
+        }
+    }
+
+    // Toast notification function
+    function showToast(message, type = 'success') {
+        const toastContainer = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        
+        toastContainer.appendChild(toast);
+        
+        // Show toast
+        setTimeout(() => {
+            toast.classList.add('show');
+        }, 100);
+        
+        // Hide toast after 5 seconds
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 300);
+        }, 5000);
+    }
+    </script>
+</body>
+</html>

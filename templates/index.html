@@ -1,19 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <title>{{ title }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
-
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BioMotion Analytics</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+     <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
+</head>
 <body>
-    <div class="App">
-        <header class="App-header">
-            <img src="{{ url_for('static', filename='Octocat.png') }}" class="App-logo" alt="logo" />
-            <p>
-                GitHub Codespaces <span class="heart">♥️</span> Flask
-            </p>
-            <p class="small">
-                Edit <code>templates/index.html</code> and refresh to see your changes!
-            </p>
-        </header>
-    </div>
-</body>
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <nav class="navbar">
+                <div class="logo">
+                    <i class="fas fa-chart-line"></i>
+                    <span>BioMotion Analytics</span>
+                </div>
+                <div class="nav-links">
+                    <a href="#features">Features</a>
+                    <a href="#about">About</a>
+                    <a href="#contact">Contact</a>
+                </div>
+                <div class="auth-buttons">
+                    <button class="btn btn-outline" id="loginBtn">Login</button>
+                    <button class="btn btn-primary" id="signupBtn">Sign Up</button>
+                </div>
+            </nav>
+        </div>
+    </header>
 
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h1>Advanced Biomechanical Analysis Platform</h1>
+            <p>Leverage cutting-edge AI and biomechanical analysis to optimize human movement, detect physical anomalies, and provide personalized fitness guidance.</p>
+            <div class="hero-buttons">
+                <button class="btn btn-primary" id="heroSignupBtn">Get Started</button>
+                <button class="btn btn-outline">Learn More</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features" id="features">
+        <div class="container">
+            <div class="section-title">
+                <h2>Our Advanced Features</h2>
+                <p>Comprehensive solutions for movement analysis and physical wellness</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-running"></i>
+                    </div>
+                    <h3>Biomechanical Analysis</h3>
+                    <p>Detailed analysis of human movement patterns to identify inefficiencies and potential injury risks.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-walking"></i>
+                    </div>
+                    <h3>Gait Analysis</h3>
+                    <p>Comprehensive evaluation of walking and running patterns to optimize performance and prevent injuries.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h3>AI Fitness Tutor</h3>
+                    <p>Personalized workout plans and real-time feedback powered by advanced artificial intelligence.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h3>Physical Violence Detection</h3>
+                    <p>Advanced monitoring systems to detect and alert about potential physical altercations in real-time.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sign Up Modal -->
+    <div class="modal" id="signupModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create Your Account</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="signupMessage" class="message"></div>
+                <form id="signupForm">
+                    <div class="form-group">
+                        <label for="username">Username</label>
+                        <input type="text" id="username" class="form-control" placeholder="Choose a unique username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" class="form-control" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" class="form-control" placeholder="Create a strong password" required>
+                    </div>
+                    <button type="submit" class="submit-btn">Sign Up</button>
+                </form>
+                <div class="auth-switch">
+                    Already have an account? <a href="#" id="switchToLogin">Log In</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Log In to Your Account</h2>
+                <button class="close-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="loginMessage" class="message"></div>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="loginUsername">Username</label>
+                        <input type="text" id="loginUsername" class="form-control" placeholder="Enter your username" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loginPassword">Password</label>
+                        <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password" required>
+                    </div>
+                    <button type="submit" class="submit-btn">Log In</button>
+                </form>
+                <div class="auth-switch">
+                    Don't have an account? <a href="#" id="switchToSignup">Sign Up</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-links">
+                <a href="#">Privacy Policy</a>
+                <a href="#">Terms of Service</a>
+                <a href="#">Contact Us</a>
+                <a href="#">Support</a>
+            </div>
+            <div class="copyright">
+                &copy; 2023 BioMotion Analytics. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    // DOM Elements
+    const signupBtn = document.getElementById('signupBtn');
+    const loginBtn = document.getElementById('loginBtn');
+    const heroSignupBtn = document.getElementById('heroSignupBtn');
+    const signupModal = document.getElementById('signupModal');
+    const loginModal = document.getElementById('loginModal');
+    const closeModalButtons = document.querySelectorAll('.close-modal');
+    const switchToLogin = document.getElementById('switchToLogin');
+    const switchToSignup = document.getElementById('switchToSignup');
+    const signupForm = document.getElementById('signupForm');
+    const loginForm = document.getElementById('loginForm');
+    const signupMessage = document.getElementById('signupMessage');
+    const loginMessage = document.getElementById('loginMessage');
+
+    // Modal Controls
+    function openModal(modal) {
+        modal.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(modal) {
+        modal.style.display = 'none';
+        document.body.style.overflow = 'auto';
+        // Clear forms and messages when closing
+        signupForm.reset();
+        loginForm.reset();
+        signupMessage.style.display = 'none';
+        loginMessage.style.display = 'none';
+    }
+
+    // Event Listeners
+    signupBtn.addEventListener('click', () => openModal(signupModal));
+    loginBtn.addEventListener('click', () => openModal(loginModal));
+    heroSignupBtn.addEventListener('click', () => openModal(signupModal));
+
+    closeModalButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            if (signupModal.style.display === 'flex') closeModal(signupModal);
+            if (loginModal.style.display === 'flex') closeModal(loginModal);
+        });
+    });
+
+    switchToLogin.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeModal(signupModal);
+        openModal(loginModal);
+    });
+
+    switchToSignup.addEventListener('click', (e) => {
+        e.preventDefault();
+        closeModal(loginModal);
+        openModal(signupModal);
+    });
+
+    // Close modal when clicking outside
+    window.addEventListener('click', (e) => {
+        if (e.target === signupModal) closeModal(signupModal);
+        if (e.target === loginModal) closeModal(loginModal);
+    });
+
+    // Form Submissions
+    signupForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const username = document.getElementById('username').value;
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        
+        // Basic validation
+        if (username.length < 3) {
+            showMessage(signupMessage, 'Username must be at least 3 characters long', 'error');
+            return;
+        }
+        
+        if (password.length < 6) {
+            showMessage(signupMessage, 'Password must be at least 6 characters long', 'error');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/signup', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    username: username,
+                    email: email,
+                    password: password
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                showMessage(signupMessage, 'Account created successfully! Redirecting to dashboard...', 'success');
+                
+                // Redirect to dashboard after a short delay
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 1500);
+            } else {
+                showMessage(signupMessage, data.error || 'An error occurred during signup', 'error');
+            }
+            
+        } catch (error) {
+            showMessage(signupMessage, 'An error occurred. Please try again.', 'error');
+            console.error('Signup error:', error);
+        }
+    });
+
+    loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const username = document.getElementById('loginUsername').value;
+        const password = document.getElementById('loginPassword').value;
+        
+        try {
+            const response = await fetch('/api/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    username: username,
+                    password: password
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                showMessage(loginMessage, 'Login successful! Redirecting to dashboard...', 'success');
+                
+                // Redirect to dashboard after a short delay
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 1500);
+            } else {
+                showMessage(loginMessage, data.error || 'Invalid username or password', 'error');
+            }
+            
+        } catch (error) {
+            showMessage(loginMessage, 'An error occurred. Please try again.', 'error');
+            console.error('Login error:', error);
+        }
+    });
+
+    // Helper Functions
+    function showMessage(element, message, type) {
+        element.textContent = message;
+        element.className = `message ${type}`;
+        element.style.display = 'block';
+    }
+
+    // Check if user is already logged in
+    async function checkAuthStatus() {
+        try {
+            const response = await fetch('/api/current_user');
+            const data = await response.json();
+            
+            if (data.user) {
+                // User is logged in, update UI accordingly
+                const authButtons = document.querySelector('.auth-buttons');
+                authButtons.innerHTML = `
+                    <span style="color: white; margin-right: 15px;">Welcome, ${data.user.username}</span>
+                    <button class="btn btn-outline" id="logoutBtn">Logout</button>
+                `;
+                
+                document.getElementById('logoutBtn').addEventListener('click', async () => {
+                    await fetch('/api/logout', { method: 'POST' });
+                    window.location.reload();
+                });
+            }
+        } catch (error) {
+            console.error('Auth check error:', error);
+        }
+    }
+
+    // Check authentication status when page loads
+    checkAuthStatus();
+    </script>
+</body>
 </html>

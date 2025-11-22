@@ -18,7 +18,14 @@
   "customizations": {
     "codespaces": {
       "openFiles": [
-        "templates/index.html"
+        "templates/index.html",
+        "templates/features.html",
+        "templates/dashboard.html",
+        "templates/checkprogress.html",
+        "templates/movement.html",
+        "templates/gait.html",
+        "templates/fitness.html",
+        "templates/violence.html"
       ]
     },
     "vscode": {

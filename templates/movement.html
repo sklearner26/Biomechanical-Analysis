@@ -1,0 +1,2365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Biomechanical Analysis</title>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .video-container {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .video-title {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+        
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            height: 0;
+            padding-bottom: 75%; /* 4:3 aspect ratio */
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        video, canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        #uploadBtn {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        #uploadBtn:hover {
+            background: #45a049;
+            transform: translateY(-3px);
+        }
+        
+        #liveCameraBtn {
+            background: #9C27B0;
+            color: white;
+        }
+        
+        #liveCameraBtn:hover {
+            background: #7B1FA2;
+            transform: translateY(-3px);
+        }
+        
+        #startTrackBtn {
+            background: #2196F3;
+            color: white;
+        }
+        
+        #startTrackBtn:hover {
+            background: #0b7dda;
+            transform: translateY(-3px);
+        }
+        
+        #stopTrackBtn {
+            background: #f44336;
+            color: white;
+        }
+        
+        #stopTrackBtn:hover {
+            background: #d32f2f;
+            transform: translateY(-3px);
+        }
+        
+        #showDataBtn {
+            background: #FF9800;
+            color: white;
+        }
+        
+        #showDataBtn:hover {
+            background: #F57C00;
+            transform: translateY(-3px);
+        }
+        
+        #analyzeBtn {
+            background: #673AB7;
+            color: white;
+        }
+        
+        #analyzeBtn:hover {
+            background: #5E35B1;
+            transform: translateY(-3px);
+        }
+        
+        button:disabled {
+            background: #757575;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            font-size: 1.1rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .data-panel {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            display: none;
+        }
+        
+        .data-panel h2 {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .pose-data-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .pose-data-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .pose-data-card h3 {
+            color: #FF9800;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 5px;
+        }
+        
+        .pose-data-list {
+            list-style-type: none;
+        }
+        
+        .pose-data-list li {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .pose-data-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .data-value {
+            font-weight: bold;
+            color: #4CAF50;
+        }
+        
+        .counter {
+            text-align: center;
+            font-size: 1.2rem;
+            margin: 10px 0;
+            color: #FF9800;
+            font-weight: bold;
+        }
+        
+        .clip-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+        }
+        
+        .clip-controls label {
+            font-weight: 600;
+        }
+        
+        .clip-controls input {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 5px;
+            width: 80px;
+        }
+        
+        #clipDataBtn {
+            background: #673AB7;
+            color: white;
+        }
+        
+        #clipDataBtn:hover {
+            background: #5E35B1;
+            transform: translateY(-3px);
+        }
+        
+        .report-panel {
+            margin-top: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            display: none;
+            overflow: hidden;
+        }
+        
+        .report-header {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 25px;
+            text-align: center;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .report-header h2 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+            color: #FF9800;
+        }
+        
+        .report-meta {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .report-content {
+            padding: 30px;
+            max-height: 70vh;
+            overflow-y: auto;
+            line-height: 1.6;
+            background: rgba(255, 255, 255, 0.05);
+        }
+        
+        .report-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            border-left: 4px solid #FF9800;
+        }
+        
+        .report-section h3 {
+            color: #FF9800;
+            margin-bottom: 15px;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .report-section h3::before {
+            content: "•";
+            font-size: 2rem;
+            color: #4CAF50;
+        }
+        
+        .report-subsection {
+            margin: 15px 0;
+            padding-left: 20px;
+        }
+        
+        .report-subsection h4 {
+            color: #4CAF50;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 15px 0;
+        }
+        
+        .metric-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.15);
+        }
+        
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #FF9800;
+            margin: 10px 0;
+        }
+        
+        .metric-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .comparison-table th {
+            background: rgba(255, 152, 0, 0.2);
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 600;
+        }
+        
+        .comparison-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .comparison-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .recommendation-list {
+            list-style-type: none;
+            margin: 15px 0;
+        }
+        
+        .recommendation-list li {
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            background: rgba(76, 175, 80, 0.1);
+            border-radius: 8px;
+            border-left: 4px solid #4CAF50;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .recommendation-list li::before {
+            content: "✓";
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        
+        .severity-indicator {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .severity-low {
+            background: rgba(76, 175, 80, 0.3);
+            color: #4CAF50;
+        }
+        
+        .severity-medium {
+            background: rgba(255, 152, 0, 0.3);
+            color: #FF9800;
+        }
+        
+        .severity-high {
+            background: rgba(244, 67, 54, 0.3);
+            color: #f44336;
+        }
+        
+        .report-footer {
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-top: 2px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            font-style: italic;
+            opacity: 0.8;
+        }
+        
+        .report-actions {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+        }
+        
+        #downloadReportBtn {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        #closeReportBtn {
+            background: #f44336;
+            color: white;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #FF9800;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .api-key-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .api-key-section input {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            width: 300px;
+            max-width: 100%;
+        }
+        
+        .api-key-section button {
+            padding: 10px 20px;
+            background: #673AB7;
+            color: white;
+        }
+        
+        .time-display {
+            text-align: center;
+            margin: 10px 0;
+            font-size: 1.1rem;
+        }
+        
+        .time-display span {
+            color: #FF9800;
+            font-weight: bold;
+        }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .chart-card {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .chart-card h3 {
+            text-align: center;
+            margin-bottom: 15px;
+            color: #FF9800;
+        }
+        
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+        
+        .analysis-summary {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 30px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .summary-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .summary-card h4 {
+            color: #FF9800;
+            margin-bottom: 10px;
+        }
+        
+        .summary-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+        
+        .validation-info {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            margin: 20px 0;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .validation-stats {
+            display: flex;
+            gap: 20px;
+        }
+        
+        .stat-item {
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #FF9800;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .video-container {
+                min-width: 100%;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .clip-controls {
+                flex-direction: column;
+            }
+            
+            button {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .validation-info {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .report-meta {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Advanced Biomechanical Analysis</h1>
+            <p class="subtitle">Track human pose landmarks and generate professional biomechanical reports</p>
+        </header>
+        
+        <div class="api-key-section">
+            <input type="text" id="apiKeyInput" placeholder="Enter your Groq API key (gsk_...)" style="display: none;">
+            <button id="toggleApiKeyBtn">Add Groq API Key</button>
+            <span id="apiKeyStatus" style="margin-left: 10px; font-size: 0.9rem;"></span>
+        </div>
+        
+        <div class="content">
+            <div class="video-container">
+                <div class="video-title" id="inputVideoTitle">Source Video</div>
+                <div class="video-wrapper">
+                    <video id="inputVideo" controls></video>
+                </div>
+            </div>
+            
+            <div class="video-container">
+                <div class="video-title">Pose Tracking Output</div>
+                <div class="video-wrapper">
+                    <canvas id="outputCanvas"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="time-display">
+            Current Time: <span id="currentTime">0</span>s | Duration: <span id="durationTime">0</span>s
+        </div>
+        
+        <div class="counter" id="poseCounter">
+            Pose Data Collected: <span id="poseCount">0</span> frames
+        </div>
+        
+        <div class="validation-info" id="validationInfo" style="display: none;">
+            <div class="validation-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="validFrames">0</div>
+                    <div class="stat-label">Valid Frames</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="discardedFrames">0</div>
+                    <div class="stat-label">Discarded Frames</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="validationRate">0%</div>
+                    <div class="stat-label">Validation Rate</div>
+                </div>
+            </div>
+            <button id="validationDetailsBtn">Show Details</button>
+        </div>
+        
+        <div class="controls">
+            <input type="file" id="fileInput" accept="video/*" style="display: none;">
+            <button id="uploadBtn">Upload Video</button>
+            <button id="liveCameraBtn">Start Live Camera</button>
+            <button id="startTrackBtn" disabled>Start Tracking</button>
+            <button id="stopTrackBtn" disabled>Stop Tracking</button>
+            <button id="showDataBtn" disabled>Show Pose Data</button>
+            <button id="analyzeBtn" disabled>Analyze with AI</button>
+        </div>
+        
+        <div class="clip-controls" id="clipControls" style="display: none;">
+            <label for="startTime">Start Time (s):</label>
+            <input type="number" id="startTime" min="0" value="0" step="0.1">
+            <label for="endTime">End Time (s):</label>
+            <input type="number" id="endTime" min="0.1" value="5" step="0.1">
+            <button id="clipDataBtn">Clip Data</button>
+            <button id="resetDataBtn">Reset Data</button>
+        </div>
+        
+        <div class="loading" id="loadingIndicator">
+            <div class="spinner"></div>
+            <p>Processing with AI. Please wait...</p>
+        </div>
+        
+        <div class="status" id="statusMessage">
+            Select a video source to get started.
+        </div>
+        
+        <div class="analysis-summary" id="analysisSummary" style="display: none;">
+            <h2>Biomechanical Analysis Summary</h2>
+            <div class="summary-grid" id="summaryGrid">
+                <!-- Summary cards will be added here -->
+            </div>
+        </div>
+        
+        <div class="charts-container" id="chartsContainer" style="display: none;">
+            <!-- Charts will be added here -->
+        </div>
+        
+        <div class="data-panel" id="dataPanel">
+            <h2>Collected Pose Landmark Data</h2>
+            <div class="pose-data-container" id="poseDataContainer">
+                <!-- Pose data will be displayed here -->
+            </div>
+        </div>
+        
+        <div class="report-panel" id="reportPanel">
+            <div class="report-header">
+                <h2>Biomechanical Assessment Report</h2>
+                <div class="report-meta">
+                    <div>Generated on: <span id="reportDate"></span></div>
+                    <div>Analysis ID: <span id="analysisId"></span></div>
+                    <div>Frames Analyzed: <span id="framesAnalyzed"></span></div>
+                </div>
+            </div>
+            
+            <div class="report-content" id="reportContent">
+                <!-- Report content will be displayed here -->
+            </div>
+            
+            <div class="report-footer">
+                <p>This report was generated by the Advanced Biomechanical Analysis System. For any questions, please consult with a certified biomechanical specialist.</p>
+            </div>
+            
+            <div class="report-actions">
+                <button id="downloadReportBtn">Download Report</button>
+                <button id="closeReportBtn">Close Report</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const liveCameraBtn = document.getElementById('liveCameraBtn');
+        const startTrackBtn = document.getElementById('startTrackBtn');
+        const stopTrackBtn = document.getElementById('stopTrackBtn');
+        const showDataBtn = document.getElementById('showDataBtn');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const inputVideo = document.getElementById('inputVideo');
+        const outputCanvas = document.getElementById('outputCanvas');
+        const statusMessage = document.getElementById('statusMessage');
+        const inputVideoTitle = document.getElementById('inputVideoTitle');
+        const poseCounter = document.getElementById('poseCounter');
+        const poseCount = document.getElementById('poseCount');
+        const dataPanel = document.getElementById('dataPanel');
+        const poseDataContainer = document.getElementById('poseDataContainer');
+        const clipControls = document.getElementById('clipControls');
+        const startTimeInput = document.getElementById('startTime');
+        const endTimeInput = document.getElementById('endTime');
+        const clipDataBtn = document.getElementById('clipDataBtn');
+        const resetDataBtn = document.getElementById('resetDataBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const reportPanel = document.getElementById('reportPanel');
+        const reportContent = document.getElementById('reportContent');
+        const downloadReportBtn = document.getElementById('downloadReportBtn');
+        const closeReportBtn = document.getElementById('closeReportBtn');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const toggleApiKeyBtn = document.getElementById('toggleApiKeyBtn');
+        const apiKeyStatus = document.getElementById('apiKeyStatus');
+        const currentTimeDisplay = document.getElementById('currentTime');
+        const durationTimeDisplay = document.getElementById('durationTime');
+        const validationInfo = document.getElementById('validationInfo');
+        const validFrames = document.getElementById('validFrames');
+        const discardedFrames = document.getElementById('discardedFrames');
+        const validationRate = document.getElementById('validationRate');
+        const validationDetailsBtn = document.getElementById('validationDetailsBtn');
+        const analysisSummary = document.getElementById('analysisSummary');
+        const summaryGrid = document.getElementById('summaryGrid');
+        const chartsContainer = document.getElementById('chartsContainer');
+        const reportDate = document.getElementById('reportDate');
+        const analysisId = document.getElementById('analysisId');
+        const framesAnalyzed = document.getElementById('framesAnalyzed');
+        
+        // Canvas context
+        const canvasCtx = outputCanvas.getContext('2d');
+        
+        // MediaPipe Pose instance
+        let stream = null;
+        let pose = null;
+        let isTracking = false;
+        let animationId = null;
+        let isLiveCamera = false;
+        let camera = null;
+        
+        // Pose data collection
+        let poseDataCollection = [];
+        let frameNumber = 0;
+        let startTime = 0;
+        let videoDuration = 0;
+        let originalPoseData = [];
+        let discardedFrameCount = 0;
+        let validationDetails = [];
+        
+        // Groq API key
+        let groqApiKey = "";
+        
+        // Pose landmark names
+        const POSE_LANDMARKS = {
+            0: "Nose",
+            1: "Left Eye Inner",
+            2: "Left Eye",
+            3: "Left Eye Outer",
+            4: "Right Eye Inner",
+            5: "Right Eye",
+            6: "Right Eye Outer",
+            7: "Left Ear",
+            8: "Right Ear",
+            9: "Mouth Left",
+            10: "Mouth Right",
+            11: "Left Shoulder",
+            12: "Right Shoulder",
+            13: "Left Elbow",
+            14: "Right Elbow",
+            15: "Left Wrist",
+            16: "Right Wrist",
+            17: "Left Pinky",
+            18: "Right Pinky",
+            19: "Left Index",
+            20: "Right Index",
+            21: "Left Thumb",
+            22: "Right Thumb",
+            23: "Left Hip",
+            24: "Right Hip",
+            25: "Left Knee",
+            26: "Right Knee",
+            27: "Left Ankle",
+            28: "Right Ankle",
+            29: "Left Heel",
+            30: "Right Heel",
+            31: "Left Foot Index",
+            32: "Right Foot Index"
+        };
+        
+        // Key landmarks for angle calculations
+        const KEY_LANDMARKS = {
+            'Nose': 0,
+            'LeftShoulder': 11,
+            'RightShoulder': 12,
+            'LeftElbow': 13,
+            'RightElbow': 14,
+            'LeftWrist': 15,
+            'RightWrist': 16,
+            'LeftHip': 23,
+            'RightHip': 24,
+            'LeftKnee': 25,
+            'RightKnee': 26,
+            'LeftAnkle': 27,
+            'RightAnkle': 28
+        };
+        
+        // Initialize MediaPipe Pose
+        async function initializePose() {
+            // Create a new Pose instance
+            pose = new Pose({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
+                }
+            });
+            
+            // Set pose options
+            await pose.setOptions({
+                modelComplexity: 1,
+                smoothLandmarks: true,
+                enableSegmentation: false,
+                smoothSegmentation: true,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.5
+            });
+            
+            // Set up the results callback
+            pose.onResults(onPoseResults);
+            
+            console.log("MediaPipe Pose initialized successfully");
+            return true;
+        }
+        
+        // Handle pose detection results
+        function onPoseResults(results) {
+            // Set canvas dimensions to match video
+            if (isLiveCamera) {
+                outputCanvas.width = inputVideo.videoWidth;
+                outputCanvas.height = inputVideo.videoHeight;
+            }
+            
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+            
+            // Only draw if we have pose landmarks
+            if (results.poseLandmarks) {
+                // Draw the pose landmarks and connections
+                drawConnectors(canvasCtx, results.poseLandmarks, POSE_CONNECTIONS, {
+                    color: '#00FF00',
+                    lineWidth: 4
+                });
+                drawLandmarks(canvasCtx, results.poseLandmarks, {
+                    color: '#FF0000',
+                    lineWidth: 2,
+                    radius: 4
+                });
+                
+                // Collect pose data if we're tracking
+                if (isTracking) {
+                    collectPoseData(results.poseLandmarks);
+                }
+            }
+            
+            canvasCtx.restore();
+        }
+        
+        // Validate frame data
+        function validateFrame(landmarks) {
+            const validation = {
+                isValid: true,
+                issues: [],
+                visibleBodyParts: []
+            };
+            
+            // Check if key landmarks are present and have good visibility
+            const keyLandmarkIds = Object.values(KEY_LANDMARKS);
+            let visibleCount = 0;
+            
+            keyLandmarkIds.forEach(id => {
+                if (landmarks[id]) {
+                    if (landmarks[id].visibility > 0.5) {
+                        visibleCount++;
+                        validation.visibleBodyParts.push(POSE_LANDMARKS[id]);
+                    } else {
+                        validation.issues.push(`${POSE_LANDMARKS[id]} has low visibility`);
+                    }
+                } else {
+                    validation.issues.push(`${POSE_LANDMARKS[id]} not detected`);
+                }
+            });
+            
+            // Require at least 8 key landmarks to be visible
+            if (visibleCount < 8) {
+                validation.isValid = false;
+                validation.issues.push(`Only ${visibleCount} key landmarks visible (minimum 8 required)`);
+            }
+            
+            // Check for symmetry (left and right sides should have similar number of visible points)
+            const leftSideCount = validation.visibleBodyParts.filter(part => part.includes('Left')).length;
+            const rightSideCount = validation.visibleBodyParts.filter(part => part.includes('Right')).length;
+            
+            if (Math.abs(leftSideCount - rightSideCount) > 2) {
+                validation.issues.push(`Significant asymmetry detected (Left: ${leftSideCount}, Right: ${rightSideCount})`);
+            }
+            
+            return validation;
+        }
+        
+        // Calculate angle between three points
+        function calculateAngle(pointA, pointB, pointC) {
+            const vectorAB = {
+                x: pointA.x - pointB.x,
+                y: pointA.y - pointB.y
+            };
+            
+            const vectorCB = {
+                x: pointC.x - pointB.x,
+                y: pointC.y - pointB.y
+            };
+            
+            const dotProduct = vectorAB.x * vectorCB.x + vectorAB.y * vectorCB.y;
+            const magnitudeAB = Math.sqrt(vectorAB.x * vectorAB.x + vectorAB.y * vectorAB.y);
+            const magnitudeCB = Math.sqrt(vectorCB.x * vectorCB.x + vectorCB.y * vectorCB.y);
+            
+            // Avoid division by zero
+            if (magnitudeAB === 0 || magnitudeCB === 0) {
+                return 0;
+            }
+            
+            const cosAngle = dotProduct / (magnitudeAB * magnitudeCB);
+            // Clamp value to avoid floating point errors
+            const clampedCosAngle = Math.max(-1, Math.min(1, cosAngle));
+            const angleRad = Math.acos(clampedCosAngle);
+            const angleDeg = angleRad * (180 / Math.PI);
+            
+            return angleDeg;
+        }
+        
+        // Calculate body angles from landmarks
+        function calculateBodyAngles(landmarks) {
+            const angles = {};
+            
+            // Left elbow angle (shoulder-elbow-wrist)
+            if (landmarks[KEY_LANDMARKS.LeftShoulder] && landmarks[KEY_LANDMARKS.LeftElbow] && landmarks[KEY_LANDMARKS.LeftWrist]) {
+                angles.leftElbow = calculateAngle(
+                    landmarks[KEY_LANDMARKS.LeftShoulder],
+                    landmarks[KEY_LANDMARKS.LeftElbow],
+                    landmarks[KEY_LANDMARKS.LeftWrist]
+                );
+            }
+            
+            // Right elbow angle (shoulder-elbow-wrist)
+            if (landmarks[KEY_LANDMARKS.RightShoulder] && landmarks[KEY_LANDMARKS.RightElbow] && landmarks[KEY_LANDMARKS.RightWrist]) {
+                angles.rightElbow = calculateAngle(
+                    landmarks[KEY_LANDMARKS.RightShoulder],
+                    landmarks[KEY_LANDMARKS.RightElbow],
+                    landmarks[KEY_LANDMARKS.RightWrist]
+                );
+            }
+            
+            // Left shoulder angle (elbow-shoulder-hip)
+            if (landmarks[KEY_LANDMARKS.LeftElbow] && landmarks[KEY_LANDMARKS.LeftShoulder] && landmarks[KEY_LANDMARKS.LeftHip]) {
+                angles.leftShoulder = calculateAngle(
+                    landmarks[KEY_LANDMARKS.LeftElbow],
+                    landmarks[KEY_LANDMARKS.LeftShoulder],
+                    landmarks[KEY_LANDMARKS.LeftHip]
+                );
+            }
+            
+            // Right shoulder angle (elbow-shoulder-hip)
+            if (landmarks[KEY_LANDMARKS.RightElbow] && landmarks[KEY_LANDMARKS.RightShoulder] && landmarks[KEY_LANDMARKS.RightHip]) {
+                angles.rightShoulder = calculateAngle(
+                    landmarks[KEY_LANDMARKS.RightElbow],
+                    landmarks[KEY_LANDMARKS.RightShoulder],
+                    landmarks[KEY_LANDMARKS.RightHip]
+                );
+            }
+            
+            // Left knee angle (hip-knee-ankle)
+            if (landmarks[KEY_LANDMARKS.LeftHip] && landmarks[KEY_LANDMARKS.LeftKnee] && landmarks[KEY_LANDMARKS.LeftAnkle]) {
+                angles.leftKnee = calculateAngle(
+                    landmarks[KEY_LANDMARKS.LeftHip],
+                    landmarks[KEY_LANDMARKS.LeftKnee],
+                    landmarks[KEY_LANDMARKS.LeftAnkle]
+                );
+            }
+            
+            // Right knee angle (hip-knee-ankle)
+            if (landmarks[KEY_LANDMARKS.RightHip] && landmarks[KEY_LANDMARKS.RightKnee] && landmarks[KEY_LANDMARKS.RightAnkle]) {
+                angles.rightKnee = calculateAngle(
+                    landmarks[KEY_LANDMARKS.RightHip],
+                    landmarks[KEY_LANDMARKS.RightKnee],
+                    landmarks[KEY_LANDMARKS.RightAnkle]
+                );
+            }
+            
+            // Hip angle (shoulder-hip-knee)
+            if (landmarks[KEY_LANDMARKS.LeftShoulder] && landmarks[KEY_LANDMARKS.LeftHip] && landmarks[KEY_LANDMARKS.LeftKnee]) {
+                angles.leftHip = calculateAngle(
+                    landmarks[KEY_LANDMARKS.LeftShoulder],
+                    landmarks[KEY_LANDMARKS.LeftHip],
+                    landmarks[KEY_LANDMARKS.LeftKnee]
+                );
+            }
+            
+            if (landmarks[KEY_LANDMARKS.RightShoulder] && landmarks[KEY_LANDMARKS.RightHip] && landmarks[KEY_LANDMARKS.RightKnee]) {
+                angles.rightHip = calculateAngle(
+                    landmarks[KEY_LANDMARKS.RightShoulder],
+                    landmarks[KEY_LANDMARKS.RightHip],
+                    landmarks[KEY_LANDMARKS.RightKnee]
+                );
+            }
+            
+            return angles;
+        }
+        
+        // Analyze motion for every 10 frames
+        function analyzeMotion(frames) {
+            const motionAnalysis = {
+                frameGroups: [],
+                overallSummary: {
+                    avgMovement: 0,
+                    maxMovement: 0,
+                    stabilityScore: 0
+                }
+            };
+            
+            // Group frames into sets of 10
+            for (let i = 0; i < frames.length; i += 10) {
+                const group = frames.slice(i, i + 10);
+                if (group.length < 2) continue;
+                
+                const groupAnalysis = {
+                    startFrame: group[0].frame,
+                    endFrame: group[group.length - 1].frame,
+                    bodyParts: {},
+                    movementMetrics: {}
+                };
+                
+                // Calculate movement for each body part
+                Object.keys(KEY_LANDMARKS).forEach(landmarkName => {
+                    const landmarkId = KEY_LANDMARKS[landmarkName];
+                    let totalMovement = 0;
+                    let maxMovement = 0;
+                    
+                    for (let j = 1; j < group.length; j++) {
+                        const prevFrame = group[j-1];
+                        const currFrame = group[j];
+                        
+                        if (prevFrame.landmarks[POSE_LANDMARKS[landmarkId]] && currFrame.landmarks[POSE_LANDMARKS[landmarkId]]) {
+                            const prevX = parseFloat(prevFrame.landmarks[POSE_LANDMARKS[landmarkId]].x);
+                            const prevY = parseFloat(prevFrame.landmarks[POSE_LANDMARKS[landmarkId]].y);
+                            const currX = parseFloat(currFrame.landmarks[POSE_LANDMARKS[landmarkId]].x);
+                            const currY = parseFloat(currFrame.landmarks[POSE_LANDMARKS[landmarkId]].y);
+                            
+                            const movement = Math.sqrt(Math.pow(currX - prevX, 2) + Math.pow(currY - prevY, 2));
+                            totalMovement += movement;
+                            maxMovement = Math.max(maxMovement, movement);
+                        }
+                    }
+                    
+                    const avgMovement = totalMovement / (group.length - 1);
+                    groupAnalysis.bodyParts[landmarkName] = {
+                        avgMovement: avgMovement,
+                        maxMovement: maxMovement
+                    };
+                });
+                
+                motionAnalysis.frameGroups.push(groupAnalysis);
+            }
+            
+            // Calculate overall metrics
+            if (motionAnalysis.frameGroups.length > 0) {
+                let totalAvgMovement = 0;
+                let totalMaxMovement = 0;
+                let groupCount = 0;
+                
+                motionAnalysis.frameGroups.forEach(group => {
+                    Object.values(group.bodyParts).forEach(part => {
+                        totalAvgMovement += part.avgMovement;
+                        totalMaxMovement = Math.max(totalMaxMovement, part.maxMovement);
+                    });
+                    groupCount += Object.keys(group.bodyParts).length;
+                });
+                
+                motionAnalysis.overallSummary.avgMovement = totalAvgMovement / groupCount;
+                motionAnalysis.overallSummary.maxMovement = totalMaxMovement;
+                motionAnalysis.overallSummary.stabilityScore = Math.max(0, 100 - (motionAnalysis.overallSummary.avgMovement * 1000));
+            }
+            
+            return motionAnalysis;
+        }
+        
+        // Calculate continuous and discrete features
+        function calculateFeatures(frames) {
+            const features = {
+                continuous: {
+                    angles: {},
+                    velocities: {},
+                    accelerations: {}
+                },
+                discrete: {
+                    postureChanges: 0,
+                    movementEvents: 0,
+                    symmetryMetrics: {}
+                }
+            };
+            
+            if (frames.length < 2) return features;
+            
+            // Calculate angle statistics
+            const allAngles = {
+                leftElbow: [],
+                rightElbow: [],
+                leftShoulder: [],
+                rightShoulder: [],
+                leftKnee: [],
+                rightKnee: [],
+                leftHip: [],
+                rightHip: []
+            };
+            
+            frames.forEach(frame => {
+                if (frame.angles) {
+                    Object.keys(frame.angles).forEach(angleName => {
+                        if (allAngles[angleName]) {
+                            allAngles[angleName].push(frame.angles[angleName]);
+                        }
+                    });
+                }
+            });
+            
+            // Calculate statistics for each angle
+            Object.keys(allAngles).forEach(angleName => {
+                const values = allAngles[angleName];
+                if (values.length > 0) {
+                    const sum = values.reduce((a, b) => a + b, 0);
+                    const avg = sum / values.length;
+                    const min = Math.min(...values);
+                    const max = Math.max(...values);
+                    const range = max - min;
+                    
+                    features.continuous.angles[angleName] = {
+                        mean: avg,
+                        min: min,
+                        max: max,
+                        range: range
+                    };
+                }
+            });
+            
+            // Calculate symmetry metrics
+            if (features.continuous.angles.leftElbow && features.continuous.angles.rightElbow) {
+                features.discrete.symmetryMetrics.elbowSymmetry = Math.abs(
+                    features.continuous.angles.leftElbow.mean - features.continuous.angles.rightElbow.mean
+                );
+            }
+            
+            if (features.continuous.angles.leftShoulder && features.continuous.angles.rightShoulder) {
+                features.discrete.symmetryMetrics.shoulderSymmetry = Math.abs(
+                    features.continuous.angles.leftShoulder.mean - features.continuous.angles.rightShoulder.mean
+                );
+            }
+            
+            if (features.continuous.angles.leftKnee && features.continuous.angles.rightKnee) {
+                features.discrete.symmetryMetrics.kneeSymmetry = Math.abs(
+                    features.continuous.angles.leftKnee.mean - features.continuous.angles.rightKnee.mean
+                );
+            }
+            
+            // Count posture changes (significant angle changes)
+            let postureChanges = 0;
+            for (let i = 1; i < frames.length; i++) {
+                const prevFrame = frames[i-1];
+                const currFrame = frames[i];
+                
+                if (prevFrame.angles && currFrame.angles) {
+                    Object.keys(prevFrame.angles).forEach(angleName => {
+                        if (currFrame.angles[angleName]) {
+                            const angleChange = Math.abs(prevFrame.angles[angleName] - currFrame.angles[angleName]);
+                            if (angleChange > 15) { // Threshold for significant change
+                                postureChanges++;
+                            }
+                        }
+                    });
+                }
+            }
+            
+            features.discrete.postureChanges = postureChanges;
+            
+            return features;
+        }
+        
+        // Collect pose data
+        function collectPoseData(landmarks) {
+            const currentTime = isLiveCamera ? (Date.now() - startTime) / 1000 : inputVideo.currentTime;
+            
+            // Validate the frame
+            const validation = validateFrame(landmarks);
+            
+            // Only collect valid frames and ensure even number of frames
+            if (validation.isValid && frameNumber % 2 === 0) {
+                const poseData = {
+                    frame: frameNumber,
+                    second: currentTime.toFixed(2),
+                    timestamp: new Date().toLocaleTimeString(),
+                    landmarks: {},
+                    angles: calculateBodyAngles(landmarks),
+                    validation: validation
+                };
+                
+                // Extract key landmarks with their names
+                landmarks.forEach((landmark, index) => {
+                    if (POSE_LANDMARKS[index]) {
+                        poseData.landmarks[POSE_LANDMARKS[index]] = {
+                            x: landmark.x.toFixed(3),
+                            y: landmark.y.toFixed(3),
+                            z: landmark.z ? landmark.z.toFixed(3) : 'N/A',
+                            visibility: landmark.visibility ? landmark.visibility.toFixed(3) : 'N/A'
+                        };
+                    }
+                });
+                
+                poseDataCollection.push(poseData);
+                updatePoseCounter();
+                updateValidationStats();
+                
+                // Enable show data button when we have collected enough data
+                if (poseDataCollection.length >= 5) {
+                    showDataBtn.disabled = false;
+                    analyzeBtn.disabled = false;
+                    clipControls.style.display = 'flex';
+                    
+                    // Store original data for reset functionality
+                    if (originalPoseData.length === 0) {
+                        originalPoseData = [...poseDataCollection];
+                    }
+                }
+            } else {
+                // Track discarded frames
+                discardedFrameCount++;
+                validationDetails.push({
+                    frame: frameNumber,
+                    second: currentTime.toFixed(2),
+                    issues: validation.issues,
+                    visibleBodyParts: validation.visibleBodyParts
+                });
+                updateValidationStats();
+            }
+            
+            frameNumber++;
+        }
+        
+        // Update validation statistics
+        function updateValidationStats() {
+            const totalFrames = poseDataCollection.length + discardedFrameCount;
+            const validRate = totalFrames > 0 ? (poseDataCollection.length / totalFrames * 100).toFixed(1) : 0;
+            
+            validFrames.textContent = poseDataCollection.length;
+            discardedFrames.textContent = discardedFrameCount;
+            validationRate.textContent = `${validRate}%`;
+            
+            if (totalFrames > 0) {
+                validationInfo.style.display = 'flex';
+            }
+        }
+        
+        // Update pose counter display
+        function updatePoseCounter() {
+            poseCount.textContent = poseDataCollection.length;
+            
+            if (poseDataCollection.length >= 10) {
+                poseCounter.style.color = '#4CAF50';
+            } else {
+                poseCounter.style.color = '#FF9800';
+            }
+        }
+        
+        // Process video frame for pose detection
+        async function processVideoFrame() {
+            if (!isTracking) {
+                return;
+            }
+            
+            try {
+                // Send video frame to MediaPipe Pose
+                await pose.send({image: inputVideo});
+                
+                // Continue processing if we're still tracking
+                if (isTracking) {
+                    animationId = requestAnimationFrame(processVideoFrame);
+                }
+            } catch (error) {
+                console.error("Error processing video frame:", error);
+                statusMessage.textContent = "Error processing video frame. Please try again.";
+                stopTracking();
+            }
+        }
+        
+        // Start tracking function
+        async function startTracking() {
+            if (!pose) {
+                statusMessage.textContent = "Initializing MediaPipe Pose...";
+                const initialized = await initializePose();
+                if (!initialized) {
+                    statusMessage.textContent = "Failed to initialize MediaPipe Pose. Please refresh and try again.";
+                    return;
+                }
+            }
+            
+            isTracking = true;
+            startTrackBtn.disabled = true;
+            stopTrackBtn.disabled = false;
+            poseCounter.style.display = 'block';
+            startTime = Date.now();
+            frameNumber = 0;
+            discardedFrameCount = 0;
+            validationDetails = [];
+                        
+            if (isLiveCamera) {
+                statusMessage.textContent = "Live camera pose tracking active. Pose data is being collected.";
+            } else {
+                videoDuration = inputVideo.duration;
+                durationTimeDisplay.textContent = videoDuration.toFixed(2);
+                endTimeInput.max = videoDuration.toFixed(1);
+                endTimeInput.value = Math.min(5, videoDuration).toFixed(1);
+                inputVideo.play();
+                statusMessage.textContent = "Video pose tracking active. Pose data is being collected.";
+                
+                // Update current time display
+                inputVideo.addEventListener('timeupdate', updateTimeDisplay);
+            }
+            
+            // Start processing video frames
+            processVideoFrame();
+        }
+        
+        // Update time display for video
+        function updateTimeDisplay() {
+            currentTimeDisplay.textContent = inputVideo.currentTime.toFixed(2);
+        }
+        
+        // Stop tracking function
+        function stopTracking() {
+            isTracking = false;
+            startTrackBtn.disabled = false;
+            stopTrackBtn.disabled = true;
+            liveCameraBtn.disabled = false;
+            uploadBtn.disabled = false;
+                       
+            if (isLiveCamera) {
+                // Stop camera stream
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    stream = null;
+                }
+                inputVideo.srcObject = null;
+                
+                statusMessage.textContent = "Live camera tracking stopped.";
+            } else {
+                inputVideo.pause();
+                statusMessage.textContent = "Video tracking stopped.";
+                inputVideo.removeEventListener('timeupdate', updateTimeDisplay);
+            }
+            
+            // Stop animation frame loop
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            // Clear the canvas
+            canvasCtx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+            
+            // Show message if we have collected data
+            if (poseDataCollection.length > 0) {
+                statusMessage.textContent += ` Collected ${poseDataCollection.length} pose data samples.`;
+                if (poseDataCollection.length >= 5) {
+                    showDataBtn.disabled = false;
+                    analyzeBtn.disabled = false;
+                    clipControls.style.display = 'flex';
+                }
+            }
+        }
+        
+        // Start live camera
+        async function startLiveCamera() {
+            try {
+                // Reset pose data
+                resetPoseData();
+                
+                // Stop any existing video
+                if (inputVideo.srcObject) {
+                    inputVideo.srcObject.getTracks().forEach(track => track.stop());
+                    inputVideo.srcObject = null;
+                }
+                
+                // Clear any existing video source
+                inputVideo.src = null;
+                
+                // Get user media
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480 } 
+                });
+                
+                inputVideo.srcObject = stream;
+                inputVideoTitle.textContent = "Live Camera Feed";
+                isLiveCamera = true;
+                
+                // Set canvas dimensions when video is loaded
+                inputVideo.addEventListener('loadedmetadata', () => {
+                    outputCanvas.width = inputVideo.videoWidth;
+                    outputCanvas.height = inputVideo.videoHeight;
+                    if (isLiveCamera) {
+                        inputVideo.play();
+                    }
+                });
+                
+                statusMessage.textContent = "Live camera started. Click 'Start Tracking' to begin pose detection.";
+                startTrackBtn.disabled = false;
+                liveCameraBtn.disabled = true;
+                uploadBtn.disabled = true;
+                
+            } catch (error) {
+                console.error("Error accessing camera:", error);
+                statusMessage.textContent = "Error accessing camera. Please make sure you've granted camera permissions.";
+            }
+        }
+        
+        // Reset pose data
+        function resetPoseData() {
+            poseDataCollection = [];
+            originalPoseData = [];
+            frameNumber = 0;
+            discardedFrameCount = 0;
+            validationDetails = [];
+            updatePoseCounter();
+            updateValidationStats();
+            showDataBtn.disabled = true;
+            analyzeBtn.disabled = true;
+            dataPanel.style.display = 'none';
+            reportPanel.style.display = 'none';
+            clipControls.style.display = 'none';
+            validationInfo.style.display = 'none';
+            analysisSummary.style.display = 'none';
+            chartsContainer.style.display = 'none';
+        }
+        
+        // Display collected pose data
+        function displayPoseData() {
+            poseDataContainer.innerHTML = '';
+            
+            poseDataCollection.forEach((data, index) => {
+                const card = document.createElement('div');
+                card.className = 'pose-data-card';
+                
+                let cardContent = `<h3>Frame ${data.frame} - Second ${data.second}</h3><ul class="pose-data-list">`;
+                
+                // Add key landmarks to the display
+                const keyLandmarks = [
+                    'Nose', 'Left Shoulder', 'Right Shoulder', 'Left Elbow', 'Right Elbow',
+                    'Left Wrist', 'Right Wrist', 'Left Hip', 'Right Hip', 'Left Knee',
+                    'Right Knee', 'Left Ankle', 'Right Ankle'
+                ];
+                
+                keyLandmarks.forEach(landmarkName => {
+                    if (data.landmarks[landmarkName]) {
+                        const landmark = data.landmarks[landmarkName];
+                        cardContent += `
+                            <li>
+                                <span>${landmarkName}:</span>
+                                <span class="data-value">(${landmark.x}, ${landmark.y})</span>
+                            </li>
+                        `;
+                    }
+                });
+                
+                // Add angles if available
+                if (data.angles) {
+                    cardContent += `<li><span><strong>Angles:</strong></span></li>`;
+                    Object.keys(data.angles).forEach(angleName => {
+                        cardContent += `
+                            <li>
+                                <span>${angleName}:</span>
+                                <span class="data-value">${data.angles[angleName].toFixed(1)}°</span>
+                            </li>
+                        `;
+                    });
+                }
+                
+                cardContent += '</ul>';
+                card.innerHTML = cardContent;
+                poseDataContainer.appendChild(card);
+            });
+            
+            dataPanel.style.display = 'block';
+            statusMessage.textContent = `Displaying ${poseDataCollection.length} collected pose data samples.`;
+        }
+        
+        // Clip data based on time range
+        function clipData() {
+            const startTime = parseFloat(startTimeInput.value);
+            const endTime = parseFloat(endTimeInput.value);
+            
+            if (startTime >= endTime) {
+                statusMessage.textContent = "Error: Start time must be less than end time.";
+                return;
+            }
+            
+            if (originalPoseData.length === 0) {
+                statusMessage.textContent = "Error: No original data available for clipping.";
+                return;
+            }
+            
+            const clippedData = originalPoseData.filter(data => {
+                const second = parseFloat(data.second);
+                return second >= startTime && second <= endTime;
+            });
+            
+            if (clippedData.length === 0) {
+                statusMessage.textContent = "No data found in the specified time range.";
+                return;
+            }
+            
+            poseDataCollection = clippedData;
+            updatePoseCounter();
+            statusMessage.textContent = `Data clipped to ${startTime}-${endTime} seconds. ${poseDataCollection.length} frames retained.`;
+            
+            // Update the data display if it's currently visible
+            if (dataPanel.style.display === 'block') {
+                displayPoseData();
+            }
+        }
+        
+        // Reset data to original
+        function resetData() {
+            if (originalPoseData.length > 0) {
+                poseDataCollection = [...originalPoseData];
+                updatePoseCounter();
+                statusMessage.textContent = `Data reset to original. ${poseDataCollection.length} frames restored.`;
+                
+                // Update the data display if it's currently visible
+                if (dataPanel.style.display === 'block') {
+                    displayPoseData();
+                }
+            } else {
+                statusMessage.textContent = "No original data available to reset.";
+            }
+        }
+        
+        // Toggle API key input visibility
+        function toggleApiKeyInput() {
+            if (apiKeyInput.style.display === 'none') {
+                apiKeyInput.style.display = 'block';
+                toggleApiKeyBtn.textContent = 'Save API Key';
+                apiKeyInput.focus();
+            } else {
+                groqApiKey = apiKeyInput.value.trim();
+                if (groqApiKey && groqApiKey.startsWith('gsk_')) {
+                    apiKeyInput.style.display = 'none';
+                    toggleApiKeyBtn.textContent = 'Change API Key';
+                    apiKeyStatus.textContent = '✓ API Key Saved';
+                    apiKeyStatus.style.color = '#4CAF50';
+                } else {
+                    statusMessage.textContent = "Please enter a valid Groq API key (should start with 'gsk_')";
+                }
+            }
+        }
+        
+        // Format the AI-generated report for professional display
+        function formatReport(reportText) {
+            // Split the report into sections
+            const sections = reportText.split(/\*\*/).filter(section => section.trim());
+            
+            let formattedHTML = '';
+            
+            for (let i = 0; i < sections.length; i += 2) {
+                const sectionTitle = sections[i].trim();
+                const sectionContent = sections[i+1] ? sections[i+1].trim() : '';
+                
+                if (sectionTitle && sectionContent) {
+                    formattedHTML += `
+                        <div class="report-section">
+                            <h3>${sectionTitle}</h3>
+                            <div class="report-content-text">${formatSectionContent(sectionTitle, sectionContent)}</div>
+                        </div>
+                    `;
+                }
+            }
+            
+            return formattedHTML;
+        }
+        
+        // Format section content based on section type
+        function formatSectionContent(sectionTitle, content) {
+            // Handle different section types with specific formatting
+            if (sectionTitle.includes('Joint Angles') || sectionTitle.includes('Range')) {
+                return formatJointAnglesContent(content);
+            } else if (sectionTitle.includes('Symmetry')) {
+                return formatSymmetryContent(content);
+            } else if (sectionTitle.includes('Movement') || sectionTitle.includes('Stability')) {
+                return formatMovementContent(content);
+            } else if (sectionTitle.includes('Potential') || sectionTitle.includes('Issues')) {
+                return formatIssuesContent(content);
+            } else if (sectionTitle.includes('Recommendation')) {
+                return formatRecommendationsContent(content);
+            } else {
+                // Default formatting for other sections
+                return `<p>${content.replace(/\n/g, '</p><p>')}</p>`;
+            }
+        }
+        
+        // Format joint angles section
+        function formatJointAnglesContent(content) {
+            // Extract metrics using regex
+            const angleMatches = content.match(/(Left|Right)\s+(\w+):\s+mean angle\s*=\s*([\d.]+)°/g);
+            const rangeMatches = content.match(/(Left|Right)\s+(\w+):\s+range\s*=\s*([\d.]+)°/g);
+            
+            let html = `<p>${content.split('\n')[0]}</p>`;
+            
+            if (angleMatches || rangeMatches) {
+                html += `<div class="metrics-grid">`;
+                
+                // Create metric cards for each joint
+                const joints = {};
+                
+                if (angleMatches) {
+                    angleMatches.forEach(match => {
+                        const parts = match.match(/(Left|Right)\s+(\w+):\s+mean angle\s*=\s*([\d.]+)°/);
+                        if (parts) {
+                            const side = parts[1];
+                            const joint = parts[2];
+                            const value = parts[3];
+                            
+                            if (!joints[`${side}${joint}`]) {
+                                joints[`${side}${joint}`] = {};
+                            }
+                            joints[`${side}${joint}`].angle = value;
+                        }
+                    });
+                }
+                
+                if (rangeMatches) {
+                    rangeMatches.forEach(match => {
+                        const parts = match.match(/(Left|Right)\s+(\w+):\s+range\s*=\s*([\d.]+)°/);
+                        if (parts) {
+                            const side = parts[1];
+                            const joint = parts[2];
+                            const value = parts[3];
+                            
+                            if (!joints[`${side}${joint}`]) {
+                                joints[`${side}${joint}`] = {};
+                            }
+                            joints[`${side}${joint}`].range = value;
+                        }
+                    });
+                }
+                
+                // Create cards for each joint
+                Object.keys(joints).forEach(jointKey => {
+                    const joint = joints[jointKey];
+                    html += `
+                        <div class="metric-card">
+                            <div class="metric-label">${jointKey}</div>
+                            ${joint.angle ? `<div class="metric-value">${joint.angle}°</div><div class="metric-label">Mean Angle</div>` : ''}
+                            ${joint.range ? `<div class="metric-value">${joint.range}°</div><div class="metric-label">Range</div>` : ''}
+                        </div>
+                    `;
+                });
+                
+                html += `</div>`;
+            }
+            
+            return html;
+        }
+        
+        // Format symmetry section
+        function formatSymmetryContent(content) {
+            // Extract symmetry metrics
+            const symmetryMatches = content.match(/(Elbow|Shoulder|Knee)\s+symmetry:\s*([\d.]+)/g);
+            
+            let html = `<p>${content.split('\n')[0]}</p>`;
+            
+            if (symmetryMatches) {
+                html += `<div class="metrics-grid">`;
+                
+                symmetryMatches.forEach(match => {
+                    const parts = match.match(/(Elbow|Shoulder|Knee)\s+symmetry:\s*([\d.]+)/);
+                    if (parts) {
+                        const joint = parts[1];
+                        const value = parseFloat(parts[2]);
+                        
+                        // Determine severity
+                        let severity = 'severity-low';
+                        if (value > 5) severity = 'severity-medium';
+                        if (value > 10) severity = 'severity-high';
+                        
+                        html += `
+                            <div class="metric-card">
+                                <div class="metric-label">${joint} Symmetry</div>
+                                <div class="metric-value">${value.toFixed(2)}</div>
+                                <span class="severity-indicator ${severity}">${severity.replace('severity-', '').toUpperCase()}</span>
+                            </div>
+                        `;
+                    }
+                });
+                
+                html += `</div>`;
+            }
+            
+            return html;
+        }
+        
+        // Format movement section
+        function formatMovementContent(content) {
+            // Extract movement metrics
+            const avgMovementMatch = content.match(/Average movement:\s*([\d.]+)/);
+            const maxMovementMatch = content.match(/Maximum movement:\s*([\d.]+)/);
+            const stabilityMatch = content.match(/Stability score:\s*([\d.]+)/);
+            
+            let html = `<p>${content.split('\n')[0]}</p>`;
+            
+            if (avgMovementMatch || maxMovementMatch || stabilityMatch) {
+                html += `<div class="metrics-grid">`;
+                
+                if (avgMovementMatch) {
+                    html += `
+                        <div class="metric-card">
+                            <div class="metric-label">Average Movement</div>
+                            <div class="metric-value">${parseFloat(avgMovementMatch[1]).toFixed(4)}</div>
+                        </div>
+                    `;
+                }
+                
+                if (maxMovementMatch) {
+                    html += `
+                        <div class="metric-card">
+                            <div class="metric-label">Maximum Movement</div>
+                            <div class="metric-value">${parseFloat(maxMovementMatch[1]).toFixed(4)}</div>
+                        </div>
+                    `;
+                }
+                
+                if (stabilityMatch) {
+                    const stability = parseFloat(stabilityMatch[1]);
+                    let stabilityLevel = 'Low';
+                    if (stability > 70) stabilityLevel = 'Good';
+                    if (stability > 85) stabilityLevel = 'Excellent';
+                    
+                    html += `
+                        <div class="metric-card">
+                            <div class="metric-label">Stability Score</div>
+                            <div class="metric-value">${stability.toFixed(1)}</div>
+                            <div class="metric-label">${stabilityLevel}</div>
+                        </div>
+                    `;
+                }
+                
+                html += `</div>`;
+            }
+            
+            return html;
+        }
+        
+        // Format issues section
+        function formatIssuesContent(content) {
+            // Split content into individual issues
+            const issues = content.split(/- /).filter(issue => issue.trim());
+            
+            let html = `<p>Based on the analysis, the following potential biomechanical issues or imbalances were identified:</p>`;
+            
+            if (issues.length > 0) {
+                html += `<div class="report-subsection">`;
+                
+                issues.forEach(issue => {
+                    if (issue.trim()) {
+                        // Determine severity based on keywords
+                        let severity = 'severity-low';
+                        if (issue.toLowerCase().includes('significant') || issue.toLowerCase().includes('severe')) {
+                            severity = 'severity-high';
+                        } else if (issue.toLowerCase().includes('moderate') || issue.toLowerCase().includes('noticeable')) {
+                            severity = 'severity-medium';
+                        }
+                        
+                        html += `
+                            <div class="metric-card">
+                                <div class="metric-label">Potential Issue</div>
+                                <p>${issue.trim()}</p>
+                                <span class="severity-indicator ${severity}">${severity.replace('severity-', '').toUpperCase()}</span>
+                            </div>
+                        `;
+                    }
+                });
+                
+                html += `</div>`;
+            }
+            
+            return html;
+        }
+        
+        // Format recommendations section
+        function formatRecommendationsContent(content) {
+            // Split content into individual recommendations
+            const recommendations = content.split(/\d+\./).filter(rec => rec.trim());
+            
+            let html = `<p>Based on the analysis, the following recommendations are suggested:</p>`;
+            
+            if (recommendations.length > 0) {
+                html += `<ul class="recommendation-list">`;
+                
+                recommendations.forEach(rec => {
+                    if (rec.trim()) {
+                        html += `<li>${rec.trim()}</li>`;
+                    }
+                });
+                
+                html += `</ul>`;
+            }
+            
+            return html;
+        }
+        
+        // Create interactive charts
+        function createCharts(features, motionAnalysis) {
+            chartsContainer.innerHTML = '';
+            chartsContainer.style.display = 'grid';
+            
+            // Angle trends chart
+            const angleTrendsCard = document.createElement('div');
+            angleTrendsCard.className = 'chart-card';
+            angleTrendsCard.innerHTML = '<h3>Joint Angle Trends</h3><div class="chart-wrapper"><canvas id="angleTrendsChart"></canvas></div>';
+            chartsContainer.appendChild(angleTrendsCard);
+            
+            const angleTrendsCtx = document.getElementById('angleTrendsChart').getContext('2d');
+            
+            // Prepare data for angle trends
+            const frames = poseDataCollection.map(d => d.frame);
+            const angleData = {};
+            
+            Object.keys(KEY_LANDMARKS).forEach(landmark => {
+                if (landmark.includes('Elbow') || landmark.includes('Shoulder') || landmark.includes('Knee') || landmark.includes('Hip')) {
+                    const angleName = landmark.charAt(0).toLowerCase() + landmark.slice(1);
+                    angleData[angleName] = poseDataCollection.map(d => d.angles ? d.angles[angleName] || null : null);
+                }
+            });
+            
+            new Chart(angleTrendsCtx, {
+                type: 'line',
+                data: {
+                    labels: frames,
+                    datasets: Object.keys(angleData).map((angleName, index) => {
+                        const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'];
+                        return {
+                            label: angleName,
+                            data: angleData[angleName],
+                            borderColor: colors[index % colors.length],
+                            backgroundColor: colors[index % colors.length] + '20',
+                            tension: 0.3,
+                            fill: false
+                        };
+                    })
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Angle (degrees)'
+                            }
+                        },
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Frame Number'
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Angle comparison chart
+            const angleComparisonCard = document.createElement('div');
+            angleComparisonCard.className = 'chart-card';
+            angleComparisonCard.innerHTML = '<h3>Joint Angle Comparison</h3><div class="chart-wrapper"><canvas id="angleComparisonChart"></canvas></div>';
+            chartsContainer.appendChild(angleComparisonCard);
+            
+            const angleComparisonCtx = document.getElementById('angleComparisonChart').getContext('2d');
+            
+            // Calculate average angles for comparison
+            const avgAngles = {};
+            Object.keys(features.continuous.angles).forEach(angleName => {
+                avgAngles[angleName] = features.continuous.angles[angleName].mean;
+            });
+            
+            new Chart(angleComparisonCtx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(avgAngles),
+                    datasets: [{
+                        label: 'Average Angle (degrees)',
+                        data: Object.values(avgAngles),
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.7)',
+                            'rgba(54, 162, 235, 0.7)',
+                            'rgba(255, 206, 86, 0.7)',
+                            'rgba(75, 192, 192, 0.7)',
+                            'rgba(153, 102, 255, 0.7)',
+                            'rgba(255, 159, 64, 0.7)',
+                            'rgba(199, 199, 199, 0.7)',
+                            'rgba(83, 102, 255, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(255, 99, 132)',
+                            'rgb(54, 162, 235)',
+                            'rgb(255, 206, 86)',
+                            'rgb(75, 192, 192)',
+                            'rgb(153, 102, 255)',
+                            'rgb(255, 159, 64)',
+                            'rgb(199, 199, 199)',
+                            'rgb(83, 102, 255)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'Angle (degrees)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Create analysis summary
+        function createAnalysisSummary(features, motionAnalysis) {
+            summaryGrid.innerHTML = '';
+            analysisSummary.style.display = 'block';
+            
+            // Add summary cards
+            const summaries = [
+                {
+                    title: 'Stability Score',
+                    value: motionAnalysis.overallSummary.stabilityScore.toFixed(1),
+                    unit: '/100'
+                },
+                {
+                    title: 'Posture Changes',
+                    value: features.discrete.postureChanges
+                },
+                {
+                    title: 'Avg Elbow Symmetry',
+                    value: features.discrete.symmetryMetrics.elbowSymmetry ? 
+                           features.discrete.symmetryMetrics.elbowSymmetry.toFixed(1) : 'N/A',
+                    unit: '°'
+                },
+                {
+                    title: 'Avg Shoulder Symmetry',
+                    value: features.discrete.symmetryMetrics.shoulderSymmetry ? 
+                           features.discrete.symmetryMetrics.shoulderSymmetry.toFixed(1) : 'N/A',
+                    unit: '°'
+                },
+                {
+                    title: 'Avg Knee Symmetry',
+                    value: features.discrete.symmetryMetrics.kneeSymmetry ? 
+                           features.discrete.symmetryMetrics.kneeSymmetry.toFixed(1) : 'N/A',
+                    unit: '°'
+                },
+                {
+                    title: 'Total Frames Analyzed',
+                    value: poseDataCollection.length
+                },
+                {
+                    title: 'Analysis Duration',
+                    value: (parseFloat(poseDataCollection[poseDataCollection.length-1].second) - 
+                           parseFloat(poseDataCollection[0].second)).toFixed(2),
+                    unit: 's'
+                },
+                {
+                    title: 'Frame Validation Rate',
+                    value: validationRate.textContent
+                }
+            ];
+            
+            summaries.forEach(summary => {
+                const card = document.createElement('div');
+                card.className = 'summary-card';
+                card.innerHTML = `
+                    <h4>${summary.title}</h4>
+                    <div class="summary-value">${summary.value}${summary.unit || ''}</div>
+                `;
+                summaryGrid.appendChild(card);
+            });
+        }
+        
+        // Generate biomechanical analysis report
+        async function generateReport() {
+            if (!groqApiKey) {
+                statusMessage.textContent = "Please add your Groq API key first.";
+                toggleApiKeyInput();
+                return;
+            }
+            
+            if (poseDataCollection.length === 0) {
+                statusMessage.textContent = "No pose data available for analysis.";
+                return;
+            }
+            
+            loadingIndicator.style.display = 'block';
+            statusMessage.textContent = "Generating biomechanical analysis report...";
+            
+            try {
+                // Calculate features and motion analysis
+                const motionAnalysis = analyzeMotion(poseDataCollection);
+                const features = calculateFeatures(poseDataCollection);
+                
+                // Create charts and summary
+                createCharts(features, motionAnalysis);
+                createAnalysisSummary(features, motionAnalysis);
+                
+                // Prepare the data for analysis (limit to stay within token limits)
+                const analysisData = {
+                    summary: {
+                        totalFrames: poseDataCollection.length,
+                        analysisDuration: (parseFloat(poseDataCollection[poseDataCollection.length-1].second) - 
+                                         parseFloat(poseDataCollection[0].second)).toFixed(2),
+                        frameRate: (poseDataCollection.length / 
+                                   (parseFloat(poseDataCollection[poseDataCollection.length-1].second) - 
+                                    parseFloat(poseDataCollection[0].second))).toFixed(1)
+                    },
+                    features: features,
+                    motionAnalysis: {
+                        overallSummary: motionAnalysis.overallSummary
+                    },
+                    sampleFrames: poseDataCollection
+                        .filter((_, index) => index % Math.ceil(poseDataCollection.length / 10) === 0)
+                        .slice(0, 10) // Limit to 10 sample frames
+                        .map(frame => ({
+                            frame: frame.frame,
+                            second: frame.second,
+                            keyAngles: frame.angles
+                        }))
+                };
+                
+                // Create a prompt for the AI
+                const prompt = `You are a professional biomechanical engineer. Analyze the following pose landmark data and provide a comprehensive biomechanical report. Focus on:
+                
+                1. Postural assessment and alignment
+                2. Joint angles and ranges of motion
+                3. Symmetry between left and right sides
+                4. Movement patterns and stability
+                5. Potential biomechanical issues or imbalances
+                6. Recommendations for improvement if needed
+                
+                Analysis Data:
+                ${JSON.stringify(analysisData, null, 2)}
+         
+                Please provide a detailed, professional report that would be useful for a biomechanical assessment. Structure your response with clear sections and use professional terminoslogy. Use markdown-style formatting with **bold** for section headers.`;
+                
+                // Call Groq API directly
+                const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${groqApiKey}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: 'llama-3.1-8b-instant',
+                        messages: [
+                            {
+                                role: 'system',
+                                content: 'You are a professional biomechanical engineer with expertise in human movement analysis. Generate a professional report using the provided sequential pose data. Focus on biomechanical insights and practical recommendations. Use markdown-style formatting with **bold** for section headers.'
+                            },
+                            {
+                                role: 'user',
+                                content: prompt
+                            }
+                        ],
+                        temperature: 0.1,
+                        max_tokens: 6000
+                    })
+                });
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`API request failed: ${response.status} - ${errorText}`);
+                }
+                
+                const data = await response.json();
+                const report = data.choices[0].message.content;
+                
+                displayReport(report);
+                
+            } catch (error) {
+                console.error("Error generating report:", error);
+                statusMessage.textContent = `Error generating report: ${error.message}`;
+                loadingIndicator.style.display = 'none';
+            }
+        }
+        
+        // Display the generated report
+        function displayReport(report) {
+            loadingIndicator.style.display = 'none';
+            
+            // Set report metadata
+            reportDate.textContent = new Date().toLocaleDateString();
+            analysisId.textContent = `BA-${Date.now().toString().slice(-6)}`;
+            framesAnalyzed.textContent = poseDataCollection.length;
+            
+            // Format and display the report
+            reportContent.innerHTML = formatReport(report);
+            reportPanel.style.display = 'block';
+            statusMessage.textContent = "Biomechanical analysis report generated successfully.";
+            
+            // Scroll to report
+            reportPanel.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Download the report as a text file
+        function downloadReport() {
+            const reportText = reportContent.innerText;
+            const blob = new Blob([reportText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `biomechanical-report-${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        
+        // Close the report panel
+        function closeReport() {
+            reportPanel.style.display = 'none';
+        }
+        
+        // Show validation details
+        function showValidationDetails() {
+            let detailsText = "Validation Details:\n\n";
+            
+            validationDetails.forEach(detail => {
+                detailsText += `Frame ${detail.frame} (${detail.second}s):\n`;
+                detailsText += `  Issues: ${detail.issues.join(', ')}\n`;
+                detailsText += `  Visible Body Parts: ${detail.visibleBodyParts.join(', ')}\n\n`;
+            });
+            
+            alert(detailsText);
+        }
+        
+        // Event listeners
+        uploadBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                // Reset pose data
+                resetPoseData();
+                
+                // Stop any existing camera stream
+                if (inputVideo.srcObject) {
+                    inputVideo.srcObject.getTracks().forEach(track => track.stop());
+                    inputVideo.srcObject = null;
+                }
+                
+                // Clear any existing video source
+                inputVideo.src = '';
+                
+                const videoURL = URL.createObjectURL(file);
+                inputVideo.src = videoURL;
+                inputVideo.controls = true;
+                inputVideo.pause();
+                inputVideoTitle.textContent = "Uploaded Video";
+                isLiveCamera = false;
+                
+                statusMessage.textContent = "Video uploaded successfully. Click 'Start Tracking' to begin pose detection.";
+                startTrackBtn.disabled = false;
+                liveCameraBtn.disabled = false;
+                
+                // Set canvas dimensions to match video when metadata is loaded
+                inputVideo.addEventListener('loadedmetadata', () => {
+                    outputCanvas.width = inputVideo.videoWidth;
+                    outputCanvas.height = inputVideo.videoHeight;
+                    videoDuration = inputVideo.duration;
+                    durationTimeDisplay.textContent = videoDuration.toFixed(2);
+                    endTimeInput.max = videoDuration.toFixed(1);
+                    endTimeInput.value = Math.min(5, videoDuration).toFixed(1);
+                });
+                
+                // Reset file input to allow selecting the same file again
+                fileInput.value = '';
+            }
+        });
+        
+        liveCameraBtn.addEventListener('click', startLiveCamera);
+        
+        startTrackBtn.addEventListener('click', startTracking);
+        
+        stopTrackBtn.addEventListener('click', stopTracking);
+        
+        showDataBtn.addEventListener('click', displayPoseData);
+        
+        analyzeBtn.addEventListener('click', generateReport);
+        
+        clipDataBtn.addEventListener('click', clipData);
+        
+        resetDataBtn.addEventListener('click', resetData);
+        
+        toggleApiKeyBtn.addEventListener('click', toggleApiKeyInput);
+        
+        downloadReportBtn.addEventListener('click', downloadReport);
+        
+        closeReportBtn.addEventListener('click', closeReport);
+        
+        validationDetailsBtn.addEventListener('click', showValidationDetails);
+        
+        // Handle video end
+        inputVideo.addEventListener('ended', () => {
+            if (isTracking && !isLiveCamera) {
+                stopTracking();
+                statusMessage.textContent = "Video ended. Pose data collection completed.";
+            }
+        });
+        
+        // Initialize with disabled buttons
+        stopTrackBtn.disabled = true;
+        showDataBtn.disabled = true;
+        analyzeBtn.disabled = true;
+        poseCounter.style.display = 'none';
+    </script>
+</body>
+</html>

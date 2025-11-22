@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Violence Detection System</title>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .video-container {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+        
+        .video-title {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+        
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            height: 0;
+            padding-bottom: 75%; /* 4:3 aspect ratio */
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        video, canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .violence-indicator {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 10;
+            transition: all 0.3s ease;
+        }
+        
+        .violence-status {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .violence-dot {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: #4CAF50;
+            transition: all 0.3s ease;
+        }
+        
+        .violence-dot.warning {
+            background: #FF9800;
+        }
+        
+        .violence-dot.danger {
+            background: #f44336;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+        
+        .violence-meter {
+            position: absolute;
+            bottom: 15px;
+            left: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            z-index: 10;
+            width: 150px;
+        }
+        
+        .meter-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .meter-bar {
+            height: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .meter-fill {
+            height: 100%;
+            background: #4CAF50;
+            width: 0%;
+            transition: all 0.3s ease;
+        }
+        
+        .meter-value {
+            font-size: 0.9rem;
+            text-align: right;
+        }
+        
+        .person-counter {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px 15px;
+            border-radius: 10px;
+            z-index: 10;
+            font-size: 0.9rem;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        #uploadBtn {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        #uploadBtn:hover {
+            background: #45a049;
+            transform: translateY(-3px);
+        }
+        
+        #liveCameraBtn {
+            background: #9C27B0;
+            color: white;
+        }
+        
+        #liveCameraBtn:hover {
+            background: #7B1FA2;
+            transform: translateY(-3px);
+        }
+        
+        #startTrackBtn {
+            background: #2196F3;
+            color: white;
+        }
+        
+        #startTrackBtn:hover {
+            background: #0b7dda;
+            transform: translateY(-3px);
+        }
+        
+        #stopTrackBtn {
+            background: #f44336;
+            color: white;
+        }
+        
+        #stopTrackBtn:hover {
+            background: #d32f2f;
+            transform: translateY(-3px);
+        }
+        
+        #showDataBtn {
+            background: #FF9800;
+            color: white;
+        }
+        
+        #showDataBtn:hover {
+            background: #F57C00;
+            transform: translateY(-3px);
+        }
+        
+        button:disabled {
+            background: #757575;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            font-size: 1.1rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .data-panel {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            display: none;
+        }
+        
+        .data-panel h2 {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .pose-data-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .pose-data-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .pose-data-card h3 {
+            color: #FF9800;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 5px;
+        }
+        
+        .pose-data-list {
+            list-style-type: none;
+        }
+        
+        .pose-data-list li {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .pose-data-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .data-value {
+            font-weight: bold;
+            color: #4CAF50;
+        }
+        
+        .counter {
+            text-align: center;
+            font-size: 1.2rem;
+            margin: 10px 0;
+            color: #FF9800;
+            font-weight: bold;
+        }
+        
+        .alert-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(244, 67, 54, 0.9);
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 100;
+            transform: translateX(150%);
+            transition: transform 0.5s ease;
+        }
+        
+        .alert-notification.show {
+            transform: translateX(0);
+        }
+        
+        .alert-icon {
+            font-size: 1.5rem;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .video-container {
+                min-width: 100%;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            button {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .violence-indicator, .violence-meter, .person-counter {
+                position: relative;
+                top: auto;
+                right: auto;
+                bottom: auto;
+                left: auto;
+                margin-top: 10px;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Multi-Person Violence Detection System</h1>
+            <p class="subtitle">Track multiple people and detect potential violence in real-time</p>
+        </header>
+        
+        <div class="content">
+            <div class="video-container">
+                <div class="video-title" id="inputVideoTitle">Source Video</div>
+                <div class="video-wrapper">
+                    <video id="inputVideo" controls></video>
+                </div>
+            </div>
+            
+            <div class="video-container">
+                <div class="video-title">Movement Tracking Output</div>
+                <div class="video-wrapper">
+                    <canvas id="outputCanvas"></canvas>
+                    <div class="person-counter" id="personCounter">
+                        People Detected: <span id="personCount">0</span>
+                    </div>
+                    <div class="violence-indicator" id="violenceIndicator">
+                        <div class="violence-dot" id="violenceDot"></div>
+                        <div class="violence-status" id="violenceStatus">No Violence Detected</div>
+                    </div>
+                    <div class="violence-meter" id="violenceMeter">
+                        <div class="meter-label">Violence Probability</div>
+                        <div class="meter-bar">
+                            <div class="meter-fill" id="meterFill"></div>
+                        </div>
+                        <div class="meter-value" id="meterValue">0%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="counter" id="poseCounter">
+            Movement Data Collected: <span id="poseCount">0</span>/10
+        </div>
+        
+        <div class="controls">
+            <input type="file" id="fileInput" accept="video/*" style="display: none;">
+            <button id="uploadBtn">Upload Video</button>
+            <button id="liveCameraBtn">Start Live Camera</button>
+            <button id="startTrackBtn" disabled>Start Tracking</button>
+            <button id="stopTrackBtn" disabled>Stop Tracking</button>
+            <button id="showDataBtn" disabled>Show Movement Data</button>
+        </div>
+        
+        <div class="status" id="statusMessage">
+            Select a video source to get started.
+        </div>
+        
+        <div class="data-panel" id="dataPanel">
+            <h2>Collected Pose Landmark Data</h2>
+            <div class="pose-data-container" id="poseDataContainer">
+                <!-- Pose data will be displayed here -->
+            </div>
+        </div>
+    </div>
+
+    <div class="alert-notification" id="alertNotification">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-message">Potential violence detected!</div>
+    </div>
+
+    <script>
+        // DOM elements
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const liveCameraBtn = document.getElementById('liveCameraBtn');
+        const startTrackBtn = document.getElementById('startTrackBtn');
+        const stopTrackBtn = document.getElementById('stopTrackBtn');
+        const showDataBtn = document.getElementById('showDataBtn');
+        const inputVideo = document.getElementById('inputVideo');
+        const outputCanvas = document.getElementById('outputCanvas');
+        const statusMessage = document.getElementById('statusMessage');
+        const inputVideoTitle = document.getElementById('inputVideoTitle');
+        const poseCounter = document.getElementById('poseCounter');
+        const poseCount = document.getElementById('poseCount');
+        const dataPanel = document.getElementById('dataPanel');
+        const poseDataContainer = document.getElementById('poseDataContainer');
+        const violenceIndicator = document.getElementById('violenceIndicator');
+        const violenceDot = document.getElementById('violenceDot');
+        const violenceStatus = document.getElementById('violenceStatus');
+        const violenceMeter = document.getElementById('violenceMeter');
+        const meterFill = document.getElementById('meterFill');
+        const meterValue = document.getElementById('meterValue');
+        const alertNotification = document.getElementById('alertNotification');
+        const personCounter = document.getElementById('personCounter');
+        const personCount = document.getElementById('personCount');
+        
+        // Canvas context
+        const canvasCtx = outputCanvas.getContext('2d');
+        
+        // MediaPipe Pose instances for left and right halves
+        let poseLeft = null;
+        let poseRight = null;
+        let stream = null;
+        let isTracking = false;
+        let animationId = null;
+        let isLiveCamera = false;
+        let camera = null;
+        
+        // Pose data collection
+        let poseDataCollection = [];
+        const MAX_POSE_DATA = 10;
+        
+        // Violence detection variables
+        let violenceProbability = 0;
+        let violenceHistory = [];
+        const MAX_HISTORY = 10;
+        let alertActive = false;
+        let detectedPeople = 0;
+        
+        // Store previous landmarks for multiple people
+        let previousPoses = [];
+        
+        // Pose landmark names
+        const POSE_LANDMARKS = {
+            0: "Nose",
+            11: "Left Shoulder",
+            12: "Right Shoulder",
+            13: "Left Elbow",
+            14: "Right Elbow",
+            15: "Left Wrist",
+            16: "Right Wrist",
+            23: "Left Hip",
+            24: "Right Hip",
+            25: "Left Knee",
+            26: "Right Knee",
+            27: "Left Ankle",
+            28: "Right Ankle"
+        };
+        
+        // Global variables for results
+        let leftResults = null;
+        let rightResults = null;
+        
+        // Initialize MediaPipe Pose for left and right halves
+        async function initializePose() {
+            // Create pose instances for left and right halves
+            poseLeft = new Pose({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
+                }
+            });
+            
+            poseRight = new Pose({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
+                }
+            });
+            
+            // Set pose options
+            const options = {
+                modelComplexity: 1,
+                smoothLandmarks: true,
+                enableSegmentation: false,
+                smoothSegmentation: true,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.3
+            };
+            
+            await poseLeft.setOptions(options);
+            await poseRight.setOptions(options);
+            
+            // Set up the results callbacks
+            poseLeft.onResults((results) => { leftResults = results; });
+            poseRight.onResults((results) => { rightResults = results; });
+            
+            console.log("MediaPipe Pose initialized for left and right halves");
+            return true;
+        }
+        
+               // Process video frame for pose detection on left and right halves
+        async function processVideoFrame() {
+            if (!isTracking) {
+                return;
+            }
+            
+            try {
+                // Create temporary canvases for left and right halves
+                const tempCanvas = document.createElement('canvas');
+                const tempCtx = tempCanvas.getContext('2d');
+                tempCanvas.width = inputVideo.videoWidth;
+                tempCanvas.height = inputVideo.videoHeight;
+                
+                // Draw the current video frame to the temp canvas
+                tempCtx.drawImage(inputVideo, 0, 0);
+                
+                // Create left half image
+                const leftCanvas = document.createElement('canvas');
+                const leftCtx = leftCanvas.getContext('2d');
+                leftCanvas.width = tempCanvas.width / 2;
+                leftCanvas.height = tempCanvas.height;
+                leftCtx.drawImage(tempCanvas, 0, 0, tempCanvas.width / 2, tempCanvas.height, 0, 0, tempCanvas.width / 2, tempCanvas.height);
+                
+                // Create right half image
+                const rightCanvas = document.createElement('canvas');
+                const rightCtx = rightCanvas.getContext('2d');
+                rightCanvas.width = tempCanvas.width / 2;
+                rightCanvas.height = tempCanvas.height;
+                rightCtx.drawImage(tempCanvas, tempCanvas.width / 2, 0, tempCanvas.width / 2, tempCanvas.height, 0, 0, tempCanvas.width / 2, tempCanvas.height);
+                
+                // Send left half to poseLeft
+                await poseLeft.send({image: leftCanvas});
+                
+                // Send right half to poseRight
+                await poseRight.send({image: rightCanvas});
+                
+                // Process results after both are done
+                onPoseResults();
+                
+                // Continue processing if we're still tracking
+                if (isTracking) {
+                    animationId = requestAnimationFrame(processVideoFrame);
+                }
+            } catch (error) {
+                console.error("Error processing video frame:", error);
+                statusMessage.textContent = "Error processing video frame. Please try again.";
+                stopTracking();
+            }
+        }
+        
+        // Handle pose detection results from both halves
+        function onPoseResults() {
+            // Set canvas dimensions to match video
+            if (isLiveCamera) {
+                outputCanvas.width = inputVideo.videoWidth;
+                outputCanvas.height = inputVideo.videoHeight;
+            }
+            
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+            
+            // Collect all poses
+            let allPoses = [];
+            detectedPeople = 0;
+            
+            // Process left results
+            if (leftResults && leftResults.poseLandmarks) {
+                // Adjust landmarks for left half (x coordinates are relative to left half)
+                const adjustedLandmarks = leftResults.poseLandmarks.map(landmark => ({
+                    ...landmark,
+                    x: landmark.x * 0.5  // Scale to full canvas
+                }));
+                
+                drawConnectors(canvasCtx, adjustedLandmarks, POSE_CONNECTIONS, {
+                    color: '#00FF00',
+                    lineWidth: 4
+                });
+                drawLandmarks(canvasCtx, adjustedLandmarks, {
+                    color: '#FF0000',
+                    lineWidth: 2,
+                    radius: 4
+                });
+                
+                detectedPeople++;
+                allPoses.push(adjustedLandmarks);
+            }
+            
+            // Process right results
+            if (rightResults && rightResults.poseLandmarks) {
+                // Adjust landmarks for right half
+                const adjustedLandmarks = rightResults.poseLandmarks.map(landmark => ({
+                    ...landmark,
+                    x: 0.5 + landmark.x * 0.5  // Offset and scale to full canvas
+                }));
+                
+                drawConnectors(canvasCtx, adjustedLandmarks, POSE_CONNECTIONS, {
+                    color: '#0000FF',
+                    lineWidth: 4
+                });
+                drawLandmarks(canvasCtx, adjustedLandmarks, {
+                    color: '#FFFF00',
+                    lineWidth: 2,
+                    radius: 4
+                });
+                
+                detectedPeople++;
+                allPoses.push(adjustedLandmarks);
+            }
+            
+            // Update person counter
+            personCount.textContent = detectedPeople;
+            
+            // Detect violence based on all poses
+            if (allPoses.length > 0) {
+                detectViolence(allPoses);
+            }
+            
+            // Collect pose data if we're tracking and haven't reached the limit
+            if (isTracking && poseDataCollection.length < MAX_POSE_DATA && allPoses.length > 0) {
+                // Collect from the first detected pose for simplicity
+                collectPoseData(allPoses[0]);
+            }
+            
+            canvasCtx.restore();
+        }
+        
+        // Violence detection logic for multiple people
+        function detectViolence(poses) {
+            let violenceScore = 0;
+            
+            // Analyze each person's movements
+            poses.forEach((landmarks, personIndex) => {
+                // Check for rapid movement of limbs
+                if (landmarks[15] && landmarks[16]) { // Wrists
+                    const leftWristSpeed = calculateSpeed(landmarks[15], personIndex);
+                    const rightWristSpeed = calculateSpeed(landmarks[16], personIndex);
+                    
+                    if (leftWristSpeed > 0.05 || rightWristSpeed > 0.05) {
+                        violenceScore += 20;
+                    }
+                }
+                
+                // Check for extended arms (punching motion)
+                if (landmarks[11] && landmarks[13] && landmarks[15] && 
+                    landmarks[12] && landmarks[14] && landmarks[16]) {
+                    const leftArmExtended = isArmExtended(landmarks[11], landmarks[13], landmarks[15]);
+                    const rightArmExtended = isArmExtended(landmarks[12], landmarks[14], landmarks[16]);
+                    
+                    if (leftArmExtended || rightArmExtended) {
+                        violenceScore += 15;
+                    }
+                }
+                
+                // Check for aggressive stance (wide legs, bent knees)
+                if (landmarks[23] && landmarks[24] && landmarks[25] && landmarks[26]) {
+                    const stanceScore = analyzeStance(landmarks[23], landmarks[24], landmarks[25], landmarks[26]);
+                    violenceScore += stanceScore;
+                }
+            });
+            
+            // Additional checks for multiple people
+            if (poses.length > 1) {
+                // Check proximity between people
+                const proximityScore = checkProximity(poses[0], poses[1]);
+                violenceScore += proximityScore;
+                
+                // Check for facing each other aggressively
+                const facingScore = checkFacingEachOther(poses[0], poses[1]);
+                violenceScore += facingScore;
+            }
+            
+            // Update violence probability with smoothing
+            violenceHistory.push(violenceScore);
+            if (violenceHistory.length > MAX_HISTORY) {
+                violenceHistory.shift();
+            }
+            
+            const avgViolenceScore = violenceHistory.reduce((a, b) => a + b, 0) / violenceHistory.length;
+            violenceProbability = Math.min(100, Math.max(0, avgViolenceScore));
+            
+            // Update UI based on violence probability
+            updateViolenceUI();
+        }
+        
+        // Calculate speed of a landmark between frames for specific person
+        function calculateSpeed(landmark, personIndex) {
+            if (!previousPoses[personIndex]) {
+                previousPoses[personIndex] = {};
+            }
+            
+            const landmarkKey = `${landmark.x.toFixed(3)}_${landmark.y.toFixed(3)}`;
+            
+            if (!previousPoses[personIndex][landmarkKey]) {
+                previousPoses[personIndex][landmarkKey] = {x: landmark.x, y: landmark.y};
+                return 0;
+            }
+            
+            const dx = landmark.x - previousPoses[personIndex][landmarkKey].x;
+            const dy = landmark.y - previousPoses[personIndex][landmarkKey].y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            previousPoses[personIndex][landmarkKey] = {x: landmark.x, y: landmark.y};
+            return distance;
+        }
+        
+        // Check proximity between two people
+        function checkProximity(pose1, pose2) {
+            if (!pose1[0] || !pose2[0]) return 0; // No nose landmarks
+            
+            const distance = Math.sqrt(
+                Math.pow(pose1[0].x - pose2[0].x, 2) + 
+                Math.pow(pose1[0].y - pose2[0].y, 2)
+            );
+            
+            // Very close proximity increases violence probability
+            if (distance < 0.2) return 25;
+            if (distance < 0.3) return 15;
+            
+            return 0;
+        }
+        
+        // Check if two people are facing each other aggressively
+        function checkFacingEachOther(pose1, pose2) {
+            if (!pose1[0] || !pose2[0] || !pose1[11] || !pose1[12] || !pose2[11] || !pose2[12]) return 0;
+            
+            // Calculate facing direction based on shoulder orientation
+            const pose1Direction = pose1[11].x - pose1[12].x; // Negative if facing right
+            const pose2Direction = pose2[11].x - pose2[12].x; // Negative if facing right
+            
+            // If they're facing each other
+            const pose1FacingRight = pose1Direction < 0;
+            const pose2FacingLeft = pose2Direction > 0;
+            
+            const pose1FacingLeft = pose1Direction > 0;
+            const pose2FacingRight = pose2Direction < 0;
+            
+            if ((pose1FacingRight && pose2FacingLeft && pose1[0].x < pose2[0].x) ||
+                (pose1FacingLeft && pose2FacingRight && pose1[0].x > pose2[0].x)) {
+                return 20;
+            }
+            
+            return 0;
+        }
+        
+        // Check if arm is extended (potential punching motion)
+        function isArmExtended(shoulder, elbow, wrist) {
+            const shoulderToElbow = distanceBetween(shoulder, elbow);
+            const elbowToWrist = distanceBetween(elbow, wrist);
+            const shoulderToWrist = distanceBetween(shoulder, wrist);
+            
+            // If arm is mostly straight
+            return Math.abs(shoulderToElbow + elbowToWrist - shoulderToWrist) < 0.05;
+        }
+        
+        // Analyze stance for aggression
+        function analyzeStance(leftHip, rightHip, leftKnee, rightKnee) {
+            let score = 0;
+            
+            // Check for wide stance
+            const hipDistance = Math.abs(leftHip.x - rightHip.x);
+            if (hipDistance > 0.3) {
+                score += 10;
+            }
+            
+            // Check for bent knees (fighting stance)
+            const leftKneeBent = Math.abs(leftHip.y - leftKnee.y) > 0.15;
+            const rightKneeBent = Math.abs(rightHip.y - rightKnee.y) > 0.15;
+            
+            if (leftKneeBent && rightKneeBent) {
+                score += 10;
+            }
+            
+            return score;
+        }
+        
+        // Calculate distance between two landmarks
+        function distanceBetween(point1, point2) {
+            const dx = point1.x - point2.x;
+            const dy = point1.y - point2.y;
+            return Math.sqrt(dx * dx + dy * dy);
+        }
+        
+        // Update violence UI elements
+        function updateViolenceUI() {
+            // Update meter
+            meterFill.style.width = `${violenceProbability}%`;
+            meterValue.textContent = `${Math.round(violenceProbability)}%`;
+            
+            // Update indicator based on violence probability
+            if (violenceProbability < 30) {
+                violenceDot.className = 'violence-dot';
+                violenceStatus.textContent = 'No Violence';
+                violenceStatus.style.color = '#4CAF50';
+                meterFill.style.background = '#4CAF50';
+                
+                if (alertActive) {
+                    hideAlert();
+                }
+            } else if (violenceProbability < 70) {
+                violenceDot.className = 'violence-dot warning';
+                violenceStatus.textContent = 'Suspicious Activity';
+                violenceStatus.style.color = '#FF9800';
+                meterFill.style.background = '#FF9800';
+            } else {
+                violenceDot.className = 'violence-dot danger';
+                violenceStatus.textContent = 'Violence Detected!';
+                violenceStatus.style.color = '#f44336';
+                meterFill.style.background = '#f44336';
+                
+                if (!alertActive) {
+                    showAlert();
+                }
+            }
+        }
+        
+        // Show alert notification
+        function showAlert() {
+            alertActive = true;
+            alertNotification.classList.add('show');
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                if (violenceProbability < 70) {
+                    hideAlert();
+                }
+            }, 5000);
+        }
+        
+        // Hide alert notification
+        function hideAlert() {
+            alertActive = false;
+            alertNotification.classList.remove('show');
+        }
+        
+        // Collect pose data
+        function collectPoseData(landmarks) {
+            const poseData = {
+                timestamp: new Date().toLocaleTimeString(),
+                landmarks: {}
+            };
+            
+            // Extract key landmarks with their names
+            landmarks.forEach((landmark, index) => {
+                if (POSE_LANDMARKS[index]) {
+                    poseData.landmarks[POSE_LANDMARKS[index]] = {
+                        x: landmark.x.toFixed(3),
+                        y: landmark.y.toFixed(3),
+                        z: landmark.z ? landmark.z.toFixed(3) : 'N/A',
+                        visibility: landmark.visibility ? landmark.visibility.toFixed(3) : 'N/A'
+                    };
+                }
+            });
+            
+            poseDataCollection.push(poseData);
+            updatePoseCounter();
+            
+            // Enable show data button when we have collected enough data
+            if (poseDataCollection.length >= MAX_POSE_DATA) {
+                showDataBtn.disabled = false;
+                statusMessage.textContent = `Successfully collected ${MAX_POSE_DATA} pose data samples! Click "Show Pose Data" to view.`;
+            }
+        }
+        
+        // Update pose counter display
+        function updatePoseCounter() {
+            poseCount.textContent = poseDataCollection.length;
+            
+            if (poseDataCollection.length >= MAX_POSE_DATA) {
+                poseCounter.style.color = '#4CAF50';
+            } else {
+                poseCounter.style.color = '#FF9800';
+            }
+        }
+        
+        // Start tracking function
+        async function startTracking() {
+            if (!poseLeft || !poseRight) {
+                statusMessage.textContent = "Initializing MediaPipe Pose...";
+                const initialized = await initializePose();
+                if (!initialized) {
+                    statusMessage.textContent = "Failed to initialize MediaPipe Pose. Please refresh and try again.";
+                    return;
+                }
+            }
+            
+            isTracking = true;
+            startTrackBtn.disabled = true;
+            stopTrackBtn.disabled = false;
+            poseCounter.style.display = 'block';
+                        
+            if (isLiveCamera) {
+                statusMessage.textContent = "Live camera pose tracking active. Pose data is being collected.";
+            } else {
+                inputVideo.play();
+                statusMessage.textContent = "Video pose tracking active. Pose data is being collected.";
+            }
+            
+            // Reset violence detection
+            violenceProbability = 0;
+            violenceHistory = [];
+            previousPoses = [];
+            updateViolenceUI();
+            
+            // Start processing video frames
+            processVideoFrame();
+        }
+        
+        // Stop tracking function
+        function stopTracking() {
+            isTracking = false;
+            startTrackBtn.disabled = false;
+            stopTrackBtn.disabled = true;
+            liveCameraBtn.disabled = false;
+            uploadBtn.disabled = false;
+                       
+            if (isLiveCamera) {
+                // Stop camera stream
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    stream = null;
+                }
+                inputVideo.srcObject = null;
+                
+                statusMessage.textContent = "Live camera tracking stopped.";
+            } else {
+                inputVideo.pause();
+                statusMessage.textContent = "Video tracking stopped.";
+            }
+            
+            // Stop animation frame loop
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            // Clear the canvas
+            canvasCtx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+            
+            // Hide alert
+            hideAlert();
+            
+            // Show message if we have collected data
+            if (poseDataCollection.length > 0) {
+                statusMessage.textContent += ` Collected ${poseDataCollection.length} pose data samples.`;
+                if (poseDataCollection.length >= MAX_POSE_DATA) {
+                    showDataBtn.disabled = false;
+                }
+            }
+        }
+        
+        // Start live camera
+        async function startLiveCamera() {
+            try {
+                // Reset pose data
+                resetPoseData();
+                
+                // Stop any existing video
+                if (inputVideo.srcObject) {
+                    inputVideo.srcObject.getTracks().forEach(track => track.stop());
+                    inputVideo.srcObject = null;
+                }
+                
+                // Clear any existing video source
+                inputVideo.src = null;
+                
+                // Get user media
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480 } 
+                });
+                
+                inputVideo.srcObject = stream;
+                inputVideoTitle.textContent = "Live Camera Feed";
+                isLiveCamera = true;
+                
+                // Set canvas dimensions when video is loaded
+                inputVideo.addEventListener('loadedmetadata', () => {
+                    outputCanvas.width = inputVideo.videoWidth;
+                    outputCanvas.height = inputVideo.videoHeight;
+                    if (isLiveCamera) {
+                        inputVideo.play();
+                    }
+                });
+                
+                statusMessage.textContent = "Live camera started. Click 'Start Tracking' to begin pose detection.";
+                startTrackBtn.disabled = false;
+                liveCameraBtn.disabled = true;
+                uploadBtn.disabled = true;
+                
+            } catch (error) {
+                console.error("Error accessing camera:", error);
+                statusMessage.textContent = "Error accessing camera. Please make sure you've granted camera permissions.";
+            }
+        }
+        
+        // Reset pose data
+        function resetPoseData() {
+            poseDataCollection = [];
+            updatePoseCounter();
+            showDataBtn.disabled = true;
+            dataPanel.style.display = 'none';
+        }
+        
+        // Display collected pose data
+        function displayPoseData() {
+            poseDataContainer.innerHTML = '';
+            
+            poseDataCollection.forEach((data, index) => {
+                const card = document.createElement('div');
+                card.className = 'pose-data-card';
+                
+                let cardContent = `<h3>Pose ${index + 1} - ${data.timestamp}</h3><ul class="pose-data-list">`;
+                
+                                // Add key landmarks to the display
+                const keyLandmarks = [
+                    'Nose', 'Left Shoulder', 'Right Shoulder', 'Left Elbow', 'Right Elbow',
+                    'Left Wrist', 'Right Wrist', 'Left Hip', 'Right Hip', 'Left Knee',
+                    'Right Knee', 'Left Ankle', 'Right Ankle'
+                ];
+                
+                keyLandmarks.forEach(landmarkName => {
+                    if (data.landmarks[landmarkName]) {
+                        const landmark = data.landmarks[landmarkName];
+                        cardContent += `
+                            <li>
+                                <span>${landmarkName}:</span>
+                                <span class="data-value">(${landmark.x}, ${landmark.y})</span>
+                            </li>
+                        `;
+                    }
+                });
+                
+                cardContent += '</ul>';
+                card.innerHTML = cardContent;
+                poseDataContainer.appendChild(card);
+            });
+            
+            dataPanel.style.display = 'block';
+            statusMessage.textContent = `Displaying ${poseDataCollection.length} collected pose data samples.`;
+        }
+        
+        // Event listeners
+        uploadBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                // Reset pose data
+                resetPoseData();
+                
+                // Stop any existing camera stream
+                if (inputVideo.srcObject) {
+                    inputVideo.srcObject.getTracks().forEach(track => track.stop());
+                    inputVideo.srcObject = null;
+                }
+                
+                // Clear any existing video source
+                inputVideo.src = '';
+                
+                const videoURL = URL.createObjectURL(file);
+                inputVideo.src = videoURL;
+                inputVideo.controls = true;
+                inputVideo.pause();
+                inputVideoTitle.textContent = "Uploaded Video";
+                isLiveCamera = false;
+                
+                statusMessage.textContent = "Video uploaded successfully. Click 'Start Tracking' to begin pose detection.";
+                startTrackBtn.disabled = false;
+                liveCameraBtn.disabled = false;
+                
+                // Set canvas dimensions to match video when metadata is loaded
+                inputVideo.addEventListener('loadedmetadata', () => {
+                    outputCanvas.width = inputVideo.videoWidth;
+                    outputCanvas.height = inputVideo.videoHeight;
+                });
+                
+                // Reset file input to allow selecting the same file again
+                fileInput.value = '';
+            }
+        });
+        
+        liveCameraBtn.addEventListener('click', startLiveCamera);
+        
+        startTrackBtn.addEventListener('click', startTracking);
+        
+        stopTrackBtn.addEventListener('click', stopTracking);
+        
+        showDataBtn.addEventListener('click', displayPoseData);
+        
+        // Handle video end
+        inputVideo.addEventListener('ended', () => {
+            if (isTracking && !isLiveCamera) {
+                stopTracking();
+                statusMessage.textContent = "Video ended. Pose data collection completed.";
+            }
+        });
+        
+        // Initialize with disabled buttons
+        stopTrackBtn.disabled = true;
+        showDataBtn.disabled = true;
+        poseCounter.style.display = 'none';
+        
+        // Show a message if there are any issues with MediaPipe
+        window.addEventListener('load', () => {
+            if (typeof Pose === 'undefined') {
+                statusMessage.textContent = "Error: MediaPipe Pose not loaded. Please check your internet connection.";
+            }
+        });
+    </script>
+</body>
+</html>

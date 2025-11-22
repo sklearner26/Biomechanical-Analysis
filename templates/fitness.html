@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced AI Fitness Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .exercise-setup {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .exercise-setup h2 {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .exercise-inputs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+        }
+        
+        .exercise-input {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .exercise-input label {
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        .exercise-input input {
+            padding: 8px;
+            border: none;
+            border-radius: 5px;
+            width: 80px;
+            text-align: center;
+        }
+        
+        .content {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .video-container {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .video-title {
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            font-weight: 600;
+        }
+        
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            height: 0;
+            padding-bottom: 75%; /* 4:3 aspect ratio */
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        video, canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .live-counts {
+            text-align: center;
+            margin: 10px 0;
+            font-size: 1.2rem;
+            color: #FF9800;
+            font-weight: bold;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        #uploadBtn {
+            background: #4CAF50;
+            color: white;
+        }
+        
+        #uploadBtn:hover {
+            background: #45a049;
+            transform: translateY(-3px);
+        }
+        
+        #liveCameraBtn {
+            background: #9C27B0;
+            color: white;
+        }
+        
+        #liveCameraBtn:hover {
+            background: #7B1FA2;
+            transform: translateY(-3px);
+        }
+        
+        #startTrackBtn {
+            background: #2196F3;
+            color: white;
+        }
+        
+        #startTrackBtn:hover {
+            background: #0b7dda;
+            transform: translateY(-3px);
+        }
+        
+        #stopTrackBtn {
+            background: #f44336;
+            color: white;
+        }
+        
+        #stopTrackBtn:hover {
+            background: #d32f2f;
+            transform: translateY(-3px);
+        }
+        
+        #generateReportBtn {
+            background: #FF9800;
+            color: white;
+        }
+        
+        #generateReportBtn:hover {
+            background: #F57C00;
+            transform: translateY(-3px);
+        }
+        
+        #loadPreviousBtn {
+            background: #607D8B;
+            color: white;
+        }
+        
+        #loadPreviousBtn:hover {
+            background: #455A64;
+            transform: translateY(-3px);
+        }
+        
+        button:disabled {
+            background: #757575;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            text-align: center;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            font-size: 1.1rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+        
+        .report-panel {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            display: none;
+        }
+        
+        .report-panel h2 {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .report-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 15px;
+        }
+        
+        .report-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .report-card h3 {
+            color: #FF9800;
+            margin-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            padding-bottom: 5px;
+        }
+        
+        .report-list {
+            list-style-type: none;
+        }
+        
+        .report-list li {
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .report-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .report-value {
+            font-weight: bold;
+            color: #4CAF50;
+        }
+        
+        .comparison-panel {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+        
+        .comparison-panel h4 {
+            color: #2196F3;
+            margin-bottom: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .content {
+                flex-direction: column;
+            }
+            
+            .video-container {
+                min-width: 100%;
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            button {
+                width: 100%;
+                max-width: 300px;
+            }
+            
+            .exercise-inputs {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Advanced AI Fitness Tracker</h1>
+            <p class="subtitle">Track your exercises, monitor progress, and get AI-powered fitness reports</p>
+        </header>
+        
+        <div class="exercise-setup">
+            <h2>Set Your Workout Goals</h2>
+            <div class="exercise-inputs">
+                <div class="exercise-input">
+                    <label for="squatsTarget">Squats</label>
+                    <input type="number" id="squatsTarget" min="0" value="10">
+                </div>
+                <div class="exercise-input">
+                    <label for="pushupsTarget">Pushups</label>
+                    <input type="number" id="pushupsTarget" min="0" value="10">
+                </div>
+                <div class="exercise-input">
+                    <label for="jumpsTarget">Jumps</label>
+                    <input type="number" id="jumpsTarget" min="0" value="10">
+                </div>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="video-container">
+                <div class="video-title" id="inputVideoTitle">Source Video</div>
+                <div class="video-wrapper">
+                    <video id="inputVideo" controls></video>
+                </div>
+            </div>
+            
+            <div class="video-container">
+                <div class="video-title">Pose Tracking Output</div>
+                <div class="video-wrapper">
+                    <canvas id="outputCanvas"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="live-counts" id="liveCounts">
+            Squats: <span id="squatsCount">0</span> | Pushups: <span id="pushupsCount">0</span> | Jumps: <span id="jumpsCount">0</span>
+        </div>
+        
+        <div class="controls">
+            <input type="file" id="fileInput" accept="video/*" style="display: none;">
+            <button id="uploadBtn">Upload Video</button>
+            <button id="liveCameraBtn">Start Live Camera</button>
+            <button id="startTrackBtn" disabled>Start Workout</button>
+            <button id="stopTrackBtn" disabled>Stop Workout</button>
+            <button id="generateReportBtn" disabled>Generate Report</button>
+            <button id="loadPreviousBtn">Load Previous Report</button>
+        </div>
+        
+        <div class="status" id="statusMessage">
+            Set your workout goals and select a video source to get started.
+        </div>
+        
+        <div class="report-panel" id="reportPanel">
+            <h2>AI Fitness Report</h2>
+            <div class="report-content" id="reportContent">
+                <!-- Report will be displayed here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+                // DOM elements
+        const fileInput = document.getElementById('fileInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const liveCameraBtn = document.getElementById('liveCameraBtn');
+        const startTrackBtn = document.getElementById('startTrackBtn');
+        const stopTrackBtn = document.getElementById('stopTrackBtn');
+        const generateReportBtn = document.getElementById('generateReportBtn');
+        const loadPreviousBtn = document.getElementById('loadPreviousBtn');
+        const inputVideo = document.getElementById('inputVideo');
+        const outputCanvas = document.getElementById('outputCanvas');
+        const statusMessage = document.getElementById('statusMessage');
+        const inputVideoTitle = document.getElementById('inputVideoTitle');
+        const liveCounts = document.getElementById('liveCounts');
+        const squatsCount = document.getElementById('squatsCount');
+        const pushupsCount = document.getElementById('pushupsCount');
+        const jumpsCount = document.getElementById('jumpsCount');
+        const reportPanel = document.getElementById('reportPanel');
+        const reportContent = document.getElementById('reportContent');
+        const squatsTarget = document.getElementById('squatsTarget');
+        const pushupsTarget = document.getElementById('pushupsTarget');
+        const jumpsTarget = document.getElementById('jumpsTarget');
+        
+        // Canvas context
+        const canvasCtx = outputCanvas.getContext('2d');
+        
+        // MediaPipe Pose instance
+        let stream = null;
+        let pose = null;
+        let isTracking = false;
+        let animationId = null;
+        let isLiveCamera = false;
+        let camera = null;
+        
+        // Exercise tracking
+        let exerciseCounts = { squats: 0, pushups: 0, jumps: 0 };
+        let exerciseTargets = { squats: 10, pushups: 10, jumps: 10 };
+        let workoutStartTime = null;
+        let workoutEndTime = null;
+        
+        // Pose states for exercise detection with improved posture analysis
+        let squatState = 'standing';
+        let pushupState = 'up';
+        let jumpState = 'ground';
+        let prevHipY = null;
+        let prevShoulderY = null;
+        let prevWristY = null;
+        let prevLeftFootY = null;
+        let prevRightFootY = null;
+        let hipHistory = [];
+        let shoulderHistory = [];
+        let wristHistory = [];
+        let leftFootHistory = [];
+        let rightFootHistory = [];
+        const historyLength = 5; // For smoothing
+        
+        // Previous reports storage
+        let previousReports = JSON.parse(localStorage.getItem('fitnessReports')) || [];
+        
+        // Initialize MediaPipe Pose
+        async function initializePose() {
+            pose = new Pose({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
+                }
+            });
+            
+            await pose.setOptions({
+                modelComplexity: 1,
+                smoothLandmarks: true,
+                enableSegmentation: false,
+                smoothSegmentation: true,
+                minDetectionConfidence: 0.5,
+                minTrackingConfidence: 0.5
+            });
+            
+            pose.onResults(onPoseResults);
+            
+            console.log("MediaPipe Pose initialized successfully");
+            return true;
+        }
+        
+        // Handle pose detection results
+        function onPoseResults(results) {
+            if (isLiveCamera) {
+                outputCanvas.width = inputVideo.videoWidth;
+                outputCanvas.height = inputVideo.videoHeight;
+            }
+            
+            canvasCtx.save();
+            canvasCtx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+            
+            if (results.poseLandmarks) {
+                drawConnectors(canvasCtx, results.poseLandmarks, POSE_CONNECTIONS, {
+                    color: '#00FF00',
+                    lineWidth: 4
+                });
+                drawLandmarks(canvasCtx, results.poseLandmarks, {
+                    color: '#FF0000',
+                    lineWidth: 2,
+                    radius: 4
+                });
+                
+                if (isTracking) {
+                    detectExercises(results.poseLandmarks);
+                }
+            }
+            
+            canvasCtx.restore();
+        }
+        
+        // Improved exercise detection with posture analysis and simultaneous exercise support
+        function detectExercises(landmarks) {
+            // Get key landmarks
+            const leftHip = landmarks[23];
+            const rightHip = landmarks[24];
+            const leftKnee = landmarks[25];
+            const rightKnee = landmarks[26];
+            const leftShoulder = landmarks[11];
+            const rightShoulder = landmarks[12];
+            const leftElbow = landmarks[13];
+            const rightElbow = landmarks[14];
+            const leftWrist = landmarks[15];
+            const rightWrist = landmarks[16];
+            const leftAnkle = landmarks[27];
+            const rightAnkle = landmarks[28];
+            const leftHeel = landmarks[29];
+            const rightHeel = landmarks[30];
+            const leftFootIndex = landmarks[31];
+            const rightFootIndex = landmarks[32];
+            
+            // Calculate average positions
+            const hipY = (leftHip.y + rightHip.y) / 2;
+            const kneeY = (leftKnee.y + rightKnee.y) / 2;
+            const shoulderY = (leftShoulder.y + rightShoulder.y) / 2;
+            const wristY = (leftWrist.y + rightWrist.y) / 2;
+            const leftFootY = (leftAnkle.y + leftHeel.y + leftFootIndex.y) / 3;
+            const rightFootY = (rightAnkle.y + rightHeel.y + rightFootIndex.y) / 3;
+            const avgFootY = (leftFootY + rightFootY) / 2;
+            
+            // Update history for smoothing
+            hipHistory.push(hipY);
+            shoulderHistory.push(shoulderY);
+            wristHistory.push(wristY);
+            leftFootHistory.push(leftFootY);
+            rightFootHistory.push(rightFootY);
+            
+            if (hipHistory.length > historyLength) hipHistory.shift();
+            if (shoulderHistory.length > historyLength) shoulderHistory.shift();
+            if (wristHistory.length > historyLength) wristHistory.shift();
+            if (leftFootHistory.length > historyLength) leftFootHistory.shift();
+            if (rightFootHistory.length > historyLength) rightFootHistory.shift();
+            
+            // Use smoothed values
+            const smoothedHipY = hipHistory.reduce((a, b) => a + b) / hipHistory.length;
+            const smoothedShoulderY = shoulderHistory.reduce((a, b) => a + b) / shoulderHistory.length;
+            const smoothedWristY = wristHistory.reduce((a, b) => a + b) / wristHistory.length;
+            const smoothedLeftFootY = leftFootHistory.reduce((a, b) => a + b) / leftFootHistory.length;
+            const smoothedRightFootY = rightFootHistory.reduce((a, b) => a + b) / rightFootHistory.length;
+            const smoothedAvgFootY = (smoothedLeftFootY + smoothedRightFootY) / 2;
+            
+            // Calculate body orientation (angle between shoulders and hips)
+            const bodyAngle = Math.abs(smoothedShoulderY - smoothedHipY);
+            
+            // Posture checks
+            const isUpright = bodyAngle > 0.1; // Body is vertical (standing/squatting/jumping)
+            const isHorizontal = bodyAngle < 0.05; // Body is horizontal (pushup position)
+            
+            // Track simultaneous exercises
+            let squatCompleted = false;
+            let jumpCompleted = false;
+            
+            // Squat detection: Only if upright posture
+            if (isUpright && leftHip && rightHip && leftKnee && rightKnee) {
+                const hipToKneeRatio = smoothedHipY / kneeY;
+                if (hipToKneeRatio > 0.95 && squatState === 'standing') {
+                    squatState = 'squatting';
+                } else if (hipToKneeRatio < 0.85 && squatState === 'squatting') {
+                    squatState = 'standing';
+                    squatCompleted = true;
+                }
+            }
+            
+            // Pushup detection: Only if horizontal posture (body parallel to ground)
+            if (isHorizontal && leftShoulder && rightShoulder && leftWrist && rightWrist) {
+                const wristToShoulderRatio = smoothedWristY / smoothedShoulderY;
+                if (wristToShoulderRatio > 1.05 && pushupState === 'up') {
+                    pushupState = 'down';
+                } else if (wristToShoulderRatio < 0.95 && pushupState === 'down') {
+                    pushupState = 'up';
+                    exerciseCounts.pushups++;
+                    updateLiveCounts();
+                }
+            }
+            
+            // Jump detection: Using feet landmarks, check if both feet/toes go above ground and come back
+            if (prevLeftFootY !== null && prevRightFootY !== null) {
+                const leftFootMovement = prevLeftFootY - smoothedLeftFootY;
+                const rightFootMovement = prevRightFootY - smoothedRightFootY;
+                const avgFootMovement = (leftFootMovement + rightFootMovement) / 2;
+                
+                // Check if both feet move up significantly (jump takeoff)
+                if (avgFootMovement > 0.05 && jumpState === 'ground') {
+                    jumpState = 'air';
+                } 
+                // Check if both feet come back down (jump landing)
+                else if (avgFootMovement < -0.05 && jumpState === 'air') {
+                    jumpState = 'ground';
+                    jumpCompleted = true;
+                }
+            }
+            
+            // Handle simultaneous exercises (e.g., squat jump)
+            if (squatCompleted && jumpCompleted) {
+                // Both squat and jump completed in sequence, increment both
+                exerciseCounts.squats++;
+                exerciseCounts.jumps++;
+            } else if (squatCompleted) {
+                exerciseCounts.squats++;
+            } else if (jumpCompleted) {
+                exerciseCounts.jumps++;
+            }
+            
+            if (squatCompleted || jumpCompleted) {
+                updateLiveCounts();
+            }
+            
+            prevHipY = smoothedHipY;
+            prevShoulderY = smoothedShoulderY;
+            prevWristY = smoothedWristY;
+            prevLeftFootY = smoothedLeftFootY;
+            prevRightFootY = smoothedRightFootY;
+        }
+        
+        // Update live counts display
+        function updateLiveCounts() {
+            squatsCount.textContent = exerciseCounts.squats;
+            pushupsCount.textContent = exerciseCounts.pushups;
+            jumpsCount.textContent = exerciseCounts.jumps;
+            
+            // Check if targets are met
+            const allTargetsMet = exerciseCounts.squats >= exerciseTargets.squats &&
+                                 exerciseCounts.pushups >= exerciseTargets.pushups &&
+                                 exerciseCounts.jumps >= exerciseTargets.jumps;
+            
+            if (allTargetsMet) {
+                statusMessage.textContent = "Congratulations! You've completed all your workout targets!";
+                generateReportBtn.disabled = false;
+            }
+        }
+        
+        // Process video frame for pose detection
+        async function processVideoFrame() {
+            if (!isTracking) {
+                return;
+            }
+            
+            try {
+                await pose.send({image: inputVideo});
+                
+                if (isTracking) {
+                    animationId = requestAnimationFrame(processVideoFrame);
+                }
+            } catch (error) {
+                console.error("Error processing video frame:", error);
+                statusMessage.textContent = "Error processing video frame. Please try again.";
+                stopTracking();
+            }
+        }
+        
+        // Start tracking function
+        async function startTracking() {
+            if (!pose) {
+                statusMessage.textContent = "Initializing MediaPipe Pose...";
+                const initialized = await initializePose();
+                if (!initialized) {
+                    statusMessage.textContent = "Failed to initialize MediaPipe Pose. Please refresh and try again.";
+                    return;
+                }
+            }
+            
+            // Update targets
+            exerciseTargets.squats = parseInt(squatsTarget.value) || 0;
+            exerciseTargets.pushups = parseInt(pushupsTarget.value) || 0;
+            exerciseTargets.jumps = parseInt(jumpsTarget.value) || 0;
+            
+            // Reset counts and states
+            exerciseCounts = { squats: 0, pushups: 0, jumps: 0 };
+            squatState = 'standing';
+            pushupState = 'up';
+            jumpState = 'ground';
+            prevHipY = null;
+            prevShoulderY = null;
+            prevWristY = null;
+            prevLeftFootY = null;
+            prevRightFootY = null;
+            hipHistory = [];
+            shoulderHistory = [];
+            wristHistory = [];
+            leftFootHistory = [];
+            rightFootHistory = [];
+            updateLiveCounts();
+            
+            isTracking = true;
+            workoutStartTime = new Date();
+            startTrackBtn.disabled = true;
+            stopTrackBtn.disabled = false;
+            generateReportBtn.disabled = true;
+            liveCounts.style.display = 'block';
+                        
+            if (isLiveCamera) {
+                statusMessage.textContent = "Live workout tracking active. Perform your exercises!";
+            } else {
+                inputVideo.play();
+                statusMessage.textContent = "Video workout tracking active. Analyzing your performance.";
+            }
+            
+            processVideoFrame();
+        }
+        
+        // Stop tracking function
+        function stopTracking() {
+            isTracking = false;
+            workoutEndTime = new Date();
+            startTrackBtn.disabled = false;
+            stopTrackBtn.disabled = true;
+            liveCameraBtn.disabled = false;
+            uploadBtn.disabled = false;
+            generateReportBtn.disabled = false;
+                       
+            if (isLiveCamera) {
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    stream = null;
+                }
+                inputVideo.srcObject = null;
+                statusMessage.textContent = "Live workout stopped.";
+            } else {
+                inputVideo.pause();
+                statusMessage.textContent = "Video workout stopped.";
+            }
+            
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+            
+            canvasCtx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+            
+            statusMessage.textContent += ` Completed: Squats: ${exerciseCounts.squats}, Pushups: ${exerciseCounts.pushups}, Jumps: ${exerciseCounts.jumps}.`;
+        }
+        
+        // Start live camera
+        async function startLiveCamera() {
+            try {
+                if (inputVideo.srcObject) {
+                    inputVideo.srcObject.getTracks().forEach(track => track.stop());
+                    inputVideo.srcObject = null;
+                }
+                
+                inputVideo.src = null;
+                
+                stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { width: 640, height: 480 } 
+                });
+                
+                inputVideo.srcObject = stream;
+                inputVideoTitle.textContent = "Live Camera Feed";
+                isLiveCamera = true;
+                
+                inputVideo.addEventListener('loadedmetadata', () => {
+                    outputCanvas.width = inputVideo.videoWidth;
+                    outputCanvas.height = inputVideo.videoHeight;
+                    if (isLiveCamera) {
+                        inputVideo.play();
+                    }
+                });
+                
+                statusMessage.textContent = "Live camera started. Set your goals and click 'Start Workout' to begin.";
+                startTrackBtn.disabled = false;
+                liveCameraBtn.disabled = true;
+                uploadBtn.disabled = true;
+                
+            } catch (error) {
+                console.error("Error accessing camera:", error);
+                statusMessage.textContent = "Error accessing camera. Please make sure you've granted camera permissions.";
+            }
+        }
+        
+        // Generate AI fitness report
+        function generateReport() {
+            const workoutDuration = workoutEndTime - workoutStartTime;
+            const durationMinutes = Math.round(workoutDuration / 60000);
+            
+            const currentReport = {
+                date: new Date().toLocaleDateString(),
+                duration: durationMinutes,
+                exercises: {
+                    squats: { completed: exerciseCounts.squats, target: exerciseTargets.squats },
+                    pushups: { completed: exerciseCounts.pushups, target: exerciseTargets.pushups },
+                    jumps: { completed: exerciseCounts.jumps, target: exerciseTargets.jumps }
+                },
+                totalReps: exerciseCounts.squats + exerciseCounts.pushups + exerciseCounts.jumps,
+                completionRate: ((exerciseCounts.squats / exerciseTargets.squats + 
+                                 exerciseCounts.pushups / exerciseTargets.pushups + 
+                                 exerciseCounts.jumps / exerciseTargets.jumps) / 3 * 100).toFixed(1)
+            };
+            
+            // AI-like analysis
+            let analysis = "";
+            if (currentReport.completionRate >= 100) {
+                analysis = "Excellent performance! You completed all your targets. Keep up the great work!";
+            } else if (currentReport.completionRate >= 75) {
+                analysis = "Good job! You almost completed all targets. Focus on consistency for better results.";
+            } else {
+                analysis = "Keep pushing! You're making progress. Consider adjusting targets or technique for improvement.";
+            }
+            
+            // Comparison with previous report
+            let comparison = "";
+            if (previousReports.length > 0) {
+                const lastReport = previousReports[previousReports.length - 1];
+                const durationChange = currentReport.duration - lastReport.duration;
+                const totalRepsChange = currentReport.totalReps - lastReport.totalReps;
+                const completionChange = parseFloat(currentReport.completionRate) - parseFloat(lastReport.completionRate);
+                
+                comparison = `
+                    <div class="comparison-panel">
+                        <h4>Progress Comparison (vs. last workout)</h4>
+                        <ul class="report-list">
+                            <li><span>Duration:</span> <span class="report-value">${durationChange > 0 ? '+' : ''}${durationChange} min</span></li>
+                            <li><span>Total Reps:</span> <span class="report-value">${totalRepsChange > 0 ? '+' : ''}${totalRepsChange}</span></li>
+                            <li><span>Completion Rate:</span> <span class="report-value">${completionChange > 0 ? '+' : ''}${completionChange.toFixed(1)}%</span></li>
+                        </ul>
+                    </div>
+                `;
+            }
+            
+            // Display report
+            reportContent.innerHTML = `
+                <div class="report-card">
+                    <h3>Workout Summary - ${currentReport.date}</h3>
+                    <ul class="report-list">
+                        <li><span>Duration:</span> <span class="report-value">${currentReport.duration} minutes</span></li>
+                        <li><span>Total Reps:</span> <span class="report-value">${currentReport.totalReps}</span></li>
+                        <li><span>Completion Rate:</span> <span class="report-value">${currentReport.completionRate}%</span></li>
+                        <li><span>Squats:</span> <span class="report-value">${currentReport.exercises.squats.completed}/${currentReport.exercises.squats.target}</span></li>
+                        <li><span>Pushups:</span> <span class="report-value">${currentReport.exercises.pushups.completed}/${currentReport.exercises.pushups.target}</span></li>
+                        <li><                        <li><span>Jumps:</span> <span class="report-value">${currentReport.exercises.jumps.completed}/${currentReport.exercises.jumps.target}</span></li>
+                    </ul>
+                    <p style="margin-top: 10px; font-style: italic;">${analysis}</p>
+                    ${comparison}
+                </div>
+            `;
+            
+            reportPanel.style.display = 'block';
+            statusMessage.textContent = "AI Fitness Report generated! Check your progress below.";
+            
+            // Save report
+            previousReports.push(currentReport);
+            localStorage.setItem('fitnessReports', JSON.stringify(previousReports));
+        }
+        
+        // Load previous report
+        function loadPreviousReport() {
+            if (previousReports.length === 0) {
+                statusMessage.textContent = "No previous reports found. Complete a workout first!";
+                return;
+            }
+            
+            const lastReport = previousReports[previousReports.length - 1];
+            
+            // Populate inputs with previous targets
+            squatsTarget.value = lastReport.exercises.squats.target;
+            pushupsTarget.value = lastReport.exercises.pushups.target;
+            jumpsTarget.value = lastReport.exercises.jumps.target;
+            
+            // Display previous report
+            reportContent.innerHTML = `
+                <div class="report-card">
+                    <h3>Previous Workout - ${lastReport.date}</h3>
+                    <ul class="report-list">
+                        <li><span>Duration:</span> <span class="report-value">${lastReport.duration} minutes</span></li>
+                        <li><span>Total Reps:</span> <span class="report-value">${lastReport.totalReps}</span></li>
+                        <li><span>Completion Rate:</span> <span class="report-value">${lastReport.completionRate}%</span></li>
+                        <li><span>Squats:</span> <span class="report-value">${lastReport.exercises.squats.completed}/${lastReport.exercises.squats.target}</span></li>
+                        <li><span>Pushups:</span> <span class="report-value">${lastReport.exercises.pushups.completed}/${lastReport.exercises.pushups.target}</span></li>
+                        <li><span>Jumps:</span> <span class="report-value">${lastReport.exercises.jumps.completed}/${lastReport.exercises.jumps.target}</span></li>
+                    </ul>
+                </div>
+            `;
+            
+            reportPanel.style.display = 'block';
+            statusMessage.textContent = "Previous report loaded. You can now start a new workout with the same targets.";
+        }
+        
+        // Event listeners
+        uploadBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        fileInput.addEventListener('change', (event) => {
+            const file = event.target.files[0];
+            if (file) {
+                if (inputVideo.srcObject) {
+                    inputVideo.srcObject.getTracks().forEach(track => track.stop());
+                    inputVideo.srcObject = null;
+                }
+                
+                inputVideo.src = '';
+                
+                const videoURL = URL.createObjectURL(file);
+                inputVideo.src = videoURL;
+                inputVideo.controls = true;
+                inputVideo.pause();
+                inputVideoTitle.textContent = "Uploaded Video";
+                isLiveCamera = false;
+                
+                statusMessage.textContent = "Video uploaded successfully. Set your goals and click 'Start Workout' to begin analysis.";
+                startTrackBtn.disabled = false;
+                liveCameraBtn.disabled = false;
+                
+                inputVideo.addEventListener('loadedmetadata', () => {
+                    outputCanvas.width = inputVideo.videoWidth;
+                    outputCanvas.height = inputVideo.videoHeight;
+                });
+                
+                fileInput.value = '';
+            }
+        });
+        
+        liveCameraBtn.addEventListener('click', startLiveCamera);
+        startTrackBtn.addEventListener('click', startTracking);
+        stopTrackBtn.addEventListener('click', stopTracking);
+        generateReportBtn.addEventListener('click', generateReport);
+        loadPreviousBtn.addEventListener('click', loadPreviousReport);
+        
+        inputVideo.addEventListener('ended', () => {
+            if (isTracking && !isLiveCamera) {
+                stopTracking();
+                statusMessage.textContent = "Video ended. Workout analysis completed.";
+            }
+        });
+        
+        // Initialize
+        stopTrackBtn.disabled = true;
+        generateReportBtn.disabled = true;
+        liveCounts.style.display = 'none';
+        
+        window.addEventListener('load', () => {
+            if (typeof Pose === 'undefined') {
+                statusMessage.textContent = "Error: MediaPipe Pose not loaded. Please check your internet connection.";
+            }
+        });
+    
+    </script>
+</body>
+</html>

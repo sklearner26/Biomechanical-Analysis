@@ -1,0 +1,1396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Gait Analysis Pro</title>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/control_utils/control_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js" crossorigin="anonymous"></script>
+    <style>
+        :root {
+            --primary: #1a2a6c;
+            --secondary: #b21f1f;
+            --accent: #fdbb2d;
+            --success: #4CAF50;
+            --warning: #FF9800;
+            --danger: #f44336;
+            --dark: #1e1e2e;
+            --light: #f8f9fa;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--primary), var(--secondary), var(--accent));
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        @media (max-width: 1024px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            backdrop-filter: blur(10px);
+        }
+        
+        .card-title {
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            height: 0;
+            padding-bottom: 75%;
+            background: #000;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        video, canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .btn-primary {
+            background: var(--accent);
+            color: var(--dark);
+        }
+        
+        .btn-primary:hover {
+            background: #e6a920;
+            transform: translateY(-3px);
+        }
+        
+        .btn-secondary {
+            background: var(--primary);
+            color: white;
+        }
+        
+        .btn-secondary:hover {
+            background: #15225a;
+            transform: translateY(-3px);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #45a049;
+            transform: translateY(-3px);
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #d32f2f;
+            transform: translateY(-3px);
+        }
+        
+        button:disabled {
+            background: #757575;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            font-size: 1.1rem;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            margin: 20px 0;
+        }
+        
+        .progress-container {
+            margin: 20px 0;
+        }
+        
+        .progress-bar {
+            height: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            border-radius: 10px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+        
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+            font-size: 0.9rem;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .metric-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            transition: transform 0.3s ease;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .metric-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+        
+        .metric-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .api-section {
+            margin: 20px 0;
+        }
+        
+        .api-input {
+            width: 100%;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        
+        .api-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .api-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .input-group {
+            margin: 15px 0;
+        }
+        
+        .input-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.15);
+            color: white;
+            font-size: 1rem;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid var(--accent);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .alert {
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            display: none;
+        }
+        
+        .alert-error {
+            background: rgba(244, 67, 54, 0.2);
+            border-left: 4px solid var(--danger);
+        }
+        
+        .alert-success {
+            background: rgba(76, 175, 80, 0.2);
+            border-left: 4px solid var(--success);
+        }
+        
+        .report-panel {
+            display: none;
+            margin-top: 30px;
+        }
+        
+        .report-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .report-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .report-content {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        
+        .section-title {
+            color: var(--accent);
+            margin: 20px 0 10px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .data-preview {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+        
+        .icon {
+            width: 20px;
+            height: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AI-Powered Gait Analysis Pro</h1>
+            <p class="subtitle">Advanced biomechanical analysis with Groq AI integration</p>
+        </header>
+        
+        <div class="dashboard">
+            <div class="card">
+                <h2 class="card-title">
+                    <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 15c1.66 0 2.99-1.34 2.99-3L15 6c0-1.66-1.34-3-3-3S9 4.34 9 6v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 15 6.7 12H5c0 3.42 2.72 6.23 6 6.72V22h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/>
+                    </svg>
+                    Video Input
+                </h2>
+                <div class="video-wrapper">
+                    <video id="inputVideo" controls></video>
+                </div>
+                <div class="controls">
+                    <input type="file" id="fileInput" accept="video/*" style="display: none;">
+                    <button id="uploadBtn" class="btn-primary">
+                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/>
+                        </svg>
+                        Upload Video
+                    </button>
+                    <button id="liveCameraBtn" class="btn-secondary">
+                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/>
+                        </svg>
+                        Live Camera
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2 class="card-title">
+                    <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.31-8.86c-1.77-.45-2.34-.94-2.34-1.67 0-.84.79-1.43 2.1-1.43 1.38 0 1.9.66 1.94 1.64h1.71c-.05-1.34-.87-2.57-2.49-2.97V5H10.9v1.69c-1.51.32-2.72 1.3-2.72 2.81 0 1.79 1.49 2.69 3.66 3.21 1.95.46 2.34 1.15 2.34 1.87 0 .53-.39 1.39-2.1 1.39-1.6 0-2.23-.72-2.32-1.64H8.04c.1 1.7 1.36 2.66 2.86 2.97V19h2.34v-1.67c1.52-.29 2.72-1.16 2.73-2.77-.01-2.2-1.9-2.96-3.66-3.42z"/>
+                    </svg>
+                    Analysis & Results
+                </h2>
+                <div class="video-wrapper">
+                    <canvas id="outputCanvas"></canvas>
+                </div>
+                <div class="controls">
+                    <button id="startTrackBtn" class="btn-success" disabled>
+                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        Start Analysis
+                    </button>
+                    <button id="stopTrackBtn" class="btn-danger" disabled>
+                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M6 6h12v12H6z"/>
+                        </svg>
+                        Stop Analysis
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <h2 class="card-title">
+                <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-7 9h-2V5h2v6zm0 4h-2v-2h2v2z"/>
+                </svg>
+                Configuration & Progress
+            </h2>
+            
+            <div class="api-section">
+                <div class="input-group">
+                    <label class="input-label">Groq API Key</label>
+                    <input type="text" id="apiKey" class="api-input" placeholder="Enter your Groq API key (starts with 'gsk_')">
+                </div>
+                
+                <div class="input-group">
+                    <label class="input-label">Frames per Gait Cycle</label>
+                    <input type="number" id="framesPerCycle" class="input-field" value="36" min="20" max="100">
+                    <small>Number of frames to analyze for each gait cycle (default: 36)</small>
+                </div>
+            </div>
+            
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text">
+                    <span>Frames Collected: <span id="frameCount">0</span>/<span id="maxFrames">36</span></span>
+                    <span id="progressPercent">0%</span>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <button id="generateReportBtn" class="btn-primary" disabled>
+                    <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>
+                    </svg>
+                    Generate AI Report
+                </button>
+            </div>
+            
+            <div class="status" id="statusMessage">
+                Please upload a video or start live camera to begin gait analysis.
+            </div>
+            
+            <div class="alert alert-error" id="errorMessage"></div>
+            <div class="alert alert-success" id="successMessage"></div>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Generating AI-powered gait analysis report...</p>
+            </div>
+        </div>
+        
+        <div class="report-panel" id="reportPanel">
+            <div class="report-header">
+                <h2 class="card-title">AI Gait Analysis Report</h2>
+                <div class="report-actions">
+                    <button id="downloadReportBtn" class="btn-secondary">
+                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+                        </svg>
+                        Download Report
+                    </button>
+                    <button id="saveReportBtn" class="btn-success">
+                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M5 5v14h14V5H5zm7 12c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.65 0-3 1.35-3 3s1.35 3 3 3 3-1.35 3-3-1.35-3-3-3z"/>
+                        </svg>
+                        Save Report
+                    </button>
+                    <button id="closeReportBtn" class="btn-danger">
+                        <svg class="icon" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                        </svg>
+                        Close
+                    </button>
+                </div>
+            </div>
+            
+            <div class="report-content" id="reportContent">
+                <!-- AI report will be displayed here -->
+            </div>
+        </div>
+    </div>
+<script>
+    // DOM elements
+    const fileInput = document.getElementById('fileInput');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const liveCameraBtn = document.getElementById('liveCameraBtn');
+    const startTrackBtn = document.getElementById('startTrackBtn');
+    const stopTrackBtn = document.getElementById('stopTrackBtn');
+    const generateReportBtn = document.getElementById('generateReportBtn');
+    const downloadReportBtn = document.getElementById('downloadReportBtn');
+    const saveReportBtn = document.getElementById('saveReportBtn');
+    const closeReportBtn = document.getElementById('closeReportBtn');
+    const inputVideo = document.getElementById('inputVideo');
+    const outputCanvas = document.getElementById('outputCanvas');
+    const statusMessage = document.getElementById('statusMessage');
+    const frameCount = document.getElementById('frameCount');
+    const maxFrames = document.getElementById('maxFrames');
+    const progressFill = document.getElementById('progressFill');
+    const progressPercent = document.getElementById('progressPercent');
+    const apiKeyInput = document.getElementById('apiKey');
+    const framesPerCycleInput = document.getElementById('framesPerCycle');
+    const loading = document.getElementById('loading');
+    const errorMessage = document.getElementById('errorMessage');
+    const successMessage = document.getElementById('successMessage');
+    const reportPanel = document.getElementById('reportPanel');
+    const reportContent = document.getElementById('reportContent');
+    
+    // Canvas context
+    const canvasCtx = outputCanvas.getContext('2d');
+    
+    // Global variables
+    let stream = null;
+    let pose = null;
+    let isTracking = false;
+    let animationId = null;
+    let isLiveCamera = false;
+    let collectedFrames = [];
+    let frameCounter = 0;
+    let lastProcessedTime = 0;
+    const FRAME_INTERVAL = 50; // 20fps (1000ms/20 = 50ms)
+    const REQUIRED_LANDMARKS = [23, 24, 25, 26, 28]; // Hips, knees, ankles
+    let groqApiKey = "";
+    let currentUser = null;
+
+    // Check authentication and load user data
+    async function checkAuthentication() {
+        try {
+            const response = await fetch('/api/current_user');
+            const data = await response.json();
+            
+            if (data.user) {
+                currentUser = data.user;
+                console.log("User authenticated:", currentUser.username);
+            } else {
+                window.location.href = '/';
+                return;
+            }
+        } catch (error) {
+            console.error('Authentication check failed:', error);
+            window.location.href = '/';
+        }
+    }
+    
+    // Initialize MediaPipe Pose
+    async function initializePose() {
+        pose = new Pose({
+            locateFile: (file) => {
+                return `https://cdn.jsdelivr.net/npm/@mediapipe/pose/${file}`;
+            }
+        });
+        
+        await pose.setOptions({
+            modelComplexity: 1,
+            smoothLandmarks: true,
+            enableSegmentation: false,
+            smoothSegmentation: true,
+            minDetectionConfidence: 0.5,
+            minTrackingConfidence: 0.5
+        });
+        
+        pose.onResults(onPoseResults);
+        console.log("MediaPipe Pose initialized for gait analysis");
+        return true;
+    }
+    
+    // Check if all required landmarks are present
+    function hasRequiredLandmarks(landmarks) {
+        if (!landmarks) return false;
+        
+        for (const index of REQUIRED_LANDMARKS) {
+            if (!landmarks[index]) return false;
+        }
+        
+        return true;
+    }
+    
+    // Calculate angle between three points
+    function calculateAngle(p1, p2, p3) {
+        const angle = Math.atan2(p3.y - p2.y, p3.x - p2.x) - Math.atan2(p1.y - p2.y, p1.x - p2.x);
+        return Math.abs(angle * 180 / Math.PI);
+    }
+    
+    // Calculate distance between two points
+    function calculateDistance(p1, p2) {
+        return Math.sqrt(Math.pow(p2.x - p1.x, 2) + Math.pow(p2.y - p1.y, 2));
+    }
+    
+    // Extract continuous gait features
+    function extractContinuousFeatures(landmarks, timestamp) {
+        const leftHip = landmarks[23];
+        const rightHip = landmarks[24];
+        const leftKnee = landmarks[25];
+        const rightKnee = landmarks[26];
+        const leftAnkle = landmarks[27];
+        const rightAnkle = landmarks[28];
+        const leftHeel = landmarks[29];
+        const rightHeel = landmarks[30];
+        const leftFoot = landmarks[31];
+        const rightFoot = landmarks[32];
+        
+        // Joint angles
+        const leftKneeAngle = calculateAngle(leftHip, leftKnee, leftAnkle);
+        const rightKneeAngle = calculateAngle(rightHip, rightKnee, rightAnkle);
+        const leftHipAngle = calculateAngle({x: leftHip.x, y: leftHip.y - 0.1}, leftHip, leftKnee);
+        const rightHipAngle = calculateAngle({x: rightHip.x, y: rightHip.y - 0.1}, rightHip, rightKnee);
+        const leftAnkleAngle = calculateAngle(leftKnee, leftAnkle, leftFoot);
+        const rightAnkleAngle = calculateAngle(rightKnee, rightAnkle, rightFoot);
+        
+        // Distances
+        const stepWidth = calculateDistance(leftHip, rightHip);
+        const leftLegLength = calculateDistance(leftHip, leftAnkle);
+        const rightLegLength = calculateDistance(rightHip, rightAnkle);
+        
+        // Velocities
+        let leftAnkleVelocity = 0;
+        let rightAnkleVelocity = 0;
+        
+        if (collectedFrames.length > 0) {
+            const prevFrame = collectedFrames[collectedFrames.length - 1];
+            const timeDiff = timestamp - prevFrame.timestamp;
+            
+            if (timeDiff > 0) {
+                leftAnkleVelocity = calculateDistance(prevFrame.features.continuous.leftAnkle, leftAnkle) / timeDiff;
+                rightAnkleVelocity = calculateDistance(prevFrame.features.continuous.rightAnkle, rightAnkle) / timeDiff;
+            }
+        }
+        
+        return {
+            jointAngles: {
+                leftKnee: leftKneeAngle,
+                rightKnee: rightKneeAngle,
+                leftHip: leftHipAngle,
+                rightHip: rightHipAngle,
+                leftAnkle: leftAnkleAngle,
+                rightAnkle: rightAnkleAngle
+            },
+            distances: {
+                stepWidth,
+                leftLegLength,
+                rightLegLength
+            },
+            velocities: {
+                leftAnkle: leftAnkleVelocity,
+                rightAnkle: rightAnkleVelocity
+            },
+            leftAnkle: { x: leftAnkle.x, y: leftAnkle.y },
+            rightAnkle: { x: rightAnkle.x, y: rightAnkle.y },
+            leftHip: { x: leftHip.x, y: leftHip.y },
+            rightHip: { x: rightHip.x, y: rightHip.y },
+            leftKnee: { x: leftKnee.x, y: leftKnee.y },
+            rightKnee: { x: rightKnee.x, y: rightKnee.y }
+        };
+    }
+    
+    // Extract discrete gait features
+    function extractDiscreteFeatures(landmarks) {
+        const leftToe = landmarks[31];
+        const rightToe = landmarks[32];
+        const leftHeel = landmarks[29];
+        const rightHeel = landmarks[30];
+        const leftShoulder = landmarks[11];
+        const rightShoulder = landmarks[12];
+        const leftHip = landmarks[23];
+        const rightHip = landmarks[24];
+        
+        // Toe positions comparison
+        const toeHeightDiff = Math.abs(leftToe.y - rightToe.y);
+        const toeHorizontalDiff = Math.abs(leftToe.x - rightToe.x);
+        
+        // Heel positions
+        const heelHeightDiff = Math.abs(leftHeel.y - rightHeel.y);
+        
+        // Shoulder alignment
+        const shoulderTilt = Math.abs(leftShoulder.y - rightShoulder.y);
+        
+        // Body angles
+        const torsoAngle = calculateAngle(leftHip, leftShoulder, rightShoulder);
+        
+        return {
+            toePositions: {
+                heightDifference: toeHeightDiff,
+                horizontalDifference: toeHorizontalDiff
+            },
+            heelPositions: {
+                heightDifference: heelHeightDiff
+            },
+            shoulderAlignment: shoulderTilt,
+            torsoAngle: torsoAngle
+        };
+    }
+    
+    // Calculate gait metrics from collected frames
+    function calculateGaitMetrics(frames) {
+        if (frames.length < 2) return null;
+        
+        // Calculate step and stride features
+        const anklePositions = frames.map(f => ({
+            left: f.features.continuous.leftAnkle,
+            right: f.features.continuous.rightAnkle,
+            timestamp: f.timestamp
+        }));
+        
+        // Find heel strike events (simplified)
+        const leftStrikes = [];
+        const rightStrikes = [];
+        
+        for (let i = 1; i < anklePositions.length; i++) {
+            // Simplified heel strike detection based on velocity changes
+            if (frames[i].features.continuous.velocities.leftAnkle < 0.001 && 
+                frames[i-1].features.continuous.velocities.leftAnkle > 0.001) {
+                leftStrikes.push(i);
+            }
+            
+            if (frames[i].features.continuous.velocities.rightAnkle < 0.001 && 
+                frames[i-1].features.continuous.velocities.rightAnkle > 0.001) {
+                rightStrikes.push(i);
+            }
+        }
+        
+        // Calculate temporal-spatial parameters
+        let stepLength = 0;
+        let strideLength = 0;
+        let stepTime = 0;
+        let strideTime = 0;
+        let cadence = 0;
+        let symmetryRatio = 0;
+        
+        if (leftStrikes.length >= 2 && rightStrikes.length >= 2) {
+            // Step length (average distance between consecutive heel strikes)
+            const leftStepLengths = [];
+            const rightStepLengths = [];
+            
+            for (let i = 1; i < leftStrikes.length; i++) {
+                const dist = calculateDistance(
+                    anklePositions[leftStrikes[i]].left,
+                    anklePositions[leftStrikes[i-1]].left
+                );
+                leftStepLengths.push(dist);
+            }
+            
+            for (let i = 1; i < rightStrikes.length; i++) {
+                const dist = calculateDistance(
+                    anklePositions[rightStrikes[i]].right,
+                    anklePositions[rightStrikes[i-1]].right
+                );
+                rightStepLengths.push(dist);
+            }
+            
+            const avgLeftStep = leftStepLengths.reduce((a, b) => a + b, 0) / leftStepLengths.length;
+            const avgRightStep = rightStepLengths.reduce((a, b) => a + b, 0) / rightStepLengths.length;
+            stepLength = (avgLeftStep + avgRightStep) / 2;
+            
+            // Stride length (distance between same foot strikes)
+            strideLength = stepLength * 2;
+            
+            // Timing parameters
+            const totalTime = (frames[frames.length-1].timestamp - frames[0].timestamp) / 1000;
+            const totalSteps = leftStrikes.length + rightStrikes.length;
+            cadence = (totalSteps / totalTime) * 60; // steps per minute
+            
+            stepTime = totalTime / totalSteps;
+            strideTime = stepTime * 2;
+            
+            // Symmetry ratio
+            symmetryRatio = Math.min(avgLeftStep, avgRightStep) / Math.max(avgLeftStep, avgRightStep);
+        }
+        
+        // Calculate joint symmetry
+        const leftKneeAngles = frames.map(f => f.features.continuous.jointAngles.leftKnee);
+        const rightKneeAngles = frames.map(f => f.features.continuous.jointAngles.rightKnee);
+        const avgLeftKnee = leftKneeAngles.reduce((a, b) => a + b, 0) / leftKneeAngles.length;
+        const avgRightKnee = rightKneeAngles.reduce((a, b) => a + b, 0) / rightKneeAngles.length;
+        const kneeSymmetry = Math.min(avgLeftKnee, avgRightKnee) / Math.max(avgLeftKnee, avgRightKnee);
+        
+        return {
+            stepLength: stepLength.toFixed(4),
+            strideLength: strideLength.toFixed(4),
+            stepTime: stepTime.toFixed(3),
+            strideTime: strideTime.toFixed(3),
+            cadence: cadence.toFixed(1),
+            symmetryRatio: symmetryRatio.toFixed(3),
+            kneeSymmetry: kneeSymmetry.toFixed(3),
+            stepWidth: frames[0].features.continuous.distances.stepWidth.toFixed(4)
+        };
+    }
+    
+    // Handle pose detection results
+    function onPoseResults(results) {
+        if (isLiveCamera) {
+            outputCanvas.width = inputVideo.videoWidth;
+            outputCanvas.height = inputVideo.videoHeight;
+        }
+        
+        canvasCtx.save();
+        canvasCtx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+        
+        if (results.poseLandmarks) {
+            drawConnectors(canvasCtx, results.poseLandmarks, POSE_CONNECTIONS, {
+                color: '#00FF00',
+                lineWidth: 4
+            });
+            drawLandmarks(canvasCtx, results.poseLandmarks, {
+                color: '#FF0000',
+                lineWidth: 2,
+                radius: 4
+            });
+            
+            if (isTracking && frameCounter < parseInt(framesPerCycleInput.value)) {
+                const currentTime = Date.now();
+                
+                // Process frames at 20fps
+                if (currentTime - lastProcessedTime >= FRAME_INTERVAL) {
+                    lastProcessedTime = currentTime;
+                    
+                    // Check if all required landmarks are present
+                    if (hasRequiredLandmarks(results.poseLandmarks)) {
+                        const continuousFeatures = extractContinuousFeatures(results.poseLandmarks, currentTime);
+                        const discreteFeatures = extractDiscreteFeatures(results.poseLandmarks);
+                        
+                        collectedFrames.push({
+                            frameNumber: frameCounter + 1,
+                            timestamp: currentTime,
+                            features: {
+                                continuous: continuousFeatures,
+                                discrete: discreteFeatures
+                            }
+                        });
+                        
+                        frameCounter++;
+                        updateProgress();
+                        
+                        statusMessage.textContent = `Collecting gait data: ${frameCounter}/${framesPerCycleInput.value} frames`;
+                    } else {
+                        statusMessage.textContent = "Required landmarks not detected. Please ensure full body is visible.";
+                    }
+                }
+            }
+        }
+        
+        canvasCtx.restore();
+    }
+    
+    // Update progress display
+    function updateProgress() {
+        const targetFrames = parseInt(framesPerCycleInput.value);
+        const progress = (frameCounter / targetFrames) * 100;
+        
+        progressFill.style.width = `${progress}%`;
+        progressPercent.textContent = `${Math.round(progress)}%`;
+        frameCount.textContent = frameCounter;
+        maxFrames.textContent = targetFrames;
+        
+        if (frameCounter >= targetFrames) {
+            generateReportBtn.disabled = false;
+            statusMessage.textContent = `Successfully collected ${targetFrames} frames! Ready to generate AI report.`;
+            showSuccess("Gait data collection completed successfully!");
+        }
+    }
+    
+    // Process video frames
+    async function processVideoFrame() {
+        if (!isTracking) return;
+        
+        try {
+            await pose.send({image: inputVideo});
+            
+            if (isTracking) {
+                animationId = requestAnimationFrame(processVideoFrame);
+            }
+        } catch (error) {
+            console.error("Error processing video frame:", error);
+            showError("Error processing video frame. Please try again.");
+            stopTracking();
+        }
+    }
+    
+    // Start tracking
+    async function startTracking() {
+        if (!pose) {
+            statusMessage.textContent = "Initializing AI gait analysis...";
+            const initialized = await initializePose();
+            if (!initialized) {
+                showError("Failed to initialize gait analysis. Please refresh and try again.");
+                return;
+            }
+        }
+        
+        // Reset data collection
+        collectedFrames = [];
+        frameCounter = 0;
+        lastProcessedTime = 0;
+        updateProgress();
+        
+        isTracking = true;
+        startTrackBtn.disabled = true;
+        stopTrackBtn.disabled = false;
+        generateReportBtn.disabled = true;
+        
+        if (isLiveCamera) {
+            statusMessage.textContent = "Live camera gait analysis active. Collecting frames...";
+        } else {
+            inputVideo.play();
+            statusMessage.textContent = "Video gait analysis active. Collecting frames...";
+        }
+        
+        // Start processing video frames
+        processVideoFrame();
+    }
+    
+    // Stop tracking
+    function stopTracking() {
+        isTracking = false;
+        startTrackBtn.disabled = false;
+        stopTrackBtn.disabled = true;
+        liveCameraBtn.disabled = false;
+        uploadBtn.disabled = false;
+        
+        if (isLiveCamera) {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+            inputVideo.srcObject = null;
+        } else {
+            inputVideo.pause();
+        }
+        
+        if (animationId) {
+            cancelAnimationFrame(animationId);
+        }
+        
+        canvasCtx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+        
+        if (frameCounter > 0) {
+            statusMessage.textContent += ` Collected ${frameCounter} frames.`;
+        }
+    }
+    
+    // Start live camera
+    async function startLiveCamera() {
+        try {
+            resetGaitData();
+            
+            if (inputVideo.srcObject) {
+                inputVideo.srcObject.getTracks().forEach(track => track.stop());
+                inputVideo.srcObject = null;
+            }
+            
+            inputVideo.src = null;
+            
+            stream = await navigator.mediaDevices.getUserMedia({ 
+                video: { width: 640, height: 480 } 
+            });
+            
+            inputVideo.srcObject = stream;
+            isLiveCamera = true;
+            
+            inputVideo.addEventListener('loadedmetadata', () => {
+                outputCanvas.width = inputVideo.videoWidth;
+                outputCanvas.height = inputVideo.videoHeight;
+                if (isLiveCamera) {
+                    inputVideo.play();
+                }
+            });
+            
+            statusMessage.textContent = "Live camera started. Click 'Start Analysis' to begin.";
+            startTrackBtn.disabled = false;
+            liveCameraBtn.disabled = true;
+            uploadBtn.disabled = true;
+            
+        } catch (error) {
+            console.error("Error accessing camera:", error);
+            showError("Error accessing camera. Please make sure you've granted camera permissions.");
+        }
+    }
+    
+    // Reset gait data
+    function resetGaitData() {
+        collectedFrames = [];
+        frameCounter = 0;
+        updateProgress();
+        generateReportBtn.disabled = true;
+        reportPanel.style.display = 'none';
+        hideAlerts();
+    }
+    
+    // Format gait data for AI analysis
+    function formatGaitDataForAI() {
+        const gaitMetrics = calculateGaitMetrics(collectedFrames);
+        
+        let output = "BIOMECHANICAL GAIT DATA\n";
+        output += "=======================\n\n";
+        
+        output += "TEMPORAL-SPATIAL PARAMETERS:\n";
+        output += "---------------------------\n";
+        output += `Step Length: ${gaitMetrics.stepLength}\n`;
+        output += `Stride Length: ${gaitMetrics.strideLength}\n`;
+        output += `Step Width: ${gaitMetrics.stepWidth}\n`;
+        output += `Step Time: ${gaitMetrics.stepTime}s\n`;
+        output += `Stride Time: ${gaitMetrics.strideTime}s\n`;
+        output += `Cadence: ${gaitMetrics.cadence} steps/min\n`;
+        output += `Symmetry Ratio: ${gaitMetrics.symmetryRatio}\n\n`;
+        
+        output += "JOINT KINEMATICS:\n";
+        output += "----------------\n";
+        
+        const leftKneeAngles = collectedFrames.map(f => f.features.continuous.jointAngles.leftKnee);
+        const rightKneeAngles = collectedFrames.map(f => f.features.continuous.jointAngles.rightKnee);
+        const leftHipAngles = collectedFrames.map(f => f.features.continuous.jointAngles.leftHip);
+        const rightHipAngles = collectedFrames.map(f => f.features.continuous.jointAngles.rightHip);
+        const leftAnkleAngles = collectedFrames.map(f => f.features.continuous.jointAngles.leftAnkle);
+        const rightAnkleAngles = collectedFrames.map(f => f.features.continuous.jointAngles.rightAnkle);
+        
+        output += `Left Knee Angle Range: ${Math.min(...leftKneeAngles).toFixed(1)}° - ${Math.max(...leftKneeAngles).toFixed(1)}°\n`;
+        output += `Right Knee Angle Range: ${Math.min(...rightKneeAngles).toFixed(1)}° - ${Math.max(...rightKneeAngles).toFixed(1)}°\n`;
+        output += `Left Hip Angle Range: ${Math.min(...leftHipAngles).toFixed(1)}° - ${Math.max(...leftHipAngles).toFixed(1)}°\n`;
+        output += `Right Hip Angle Range: ${Math.min(...rightHipAngles).toFixed(1)}° - ${Math.max(...rightHipAngles).toFixed(1)}°\n`;
+        output += `Left Ankle Angle Range: ${Math.min(...leftAnkleAngles).toFixed(1)}° - ${Math.max(...leftAnkleAngles).toFixed(1)}°\n`;
+        output += `Right Ankle Angle Range: ${Math.min(...rightAnkleAngles).toFixed(1)}° - ${Math.max(...rightAnkleAngles).toFixed(1)}°\n\n`;
+        
+        output += "SYMMETRY ANALYSIS:\n";
+        output += "-----------------\n";
+        output += `Knee Joint Symmetry: ${gaitMetrics.kneeSymmetry}\n`;
+        
+        // Calculate additional symmetry metrics
+        const avgLeftKnee = leftKneeAngles.reduce((a, b) => a + b, 0) / leftKneeAngles.length;
+        const avgRightKnee = rightKneeAngles.reduce((a, b) => a + b, 0) / rightKneeAngles.length;
+        const kneeSymmetryIndex = (Math.min(avgLeftKnee, avgRightKnee) / Math.max(avgLeftKnee, avgRightKnee)).toFixed(3);
+        
+        output += `Knee Symmetry Index: ${kneeSymmetryIndex}\n\n`;
+        
+        output += "GAIT QUALITY INDICATORS:\n";
+        output += "-----------------------\n";
+        
+        // Calculate gait variability
+        const leftStepLengths = [];
+        const rightStepLengths = [];
+        
+        for (let i = 1; i < collectedFrames.length; i++) {
+            const leftDist = calculateDistance(
+                collectedFrames[i].features.continuous.leftAnkle,
+                collectedFrames[i-1].features.continuous.leftAnkle
+            );
+            const rightDist = calculateDistance(
+                collectedFrames[i].features.continuous.rightAnkle,
+                collectedFrames[i-1].features.continuous.rightAnkle
+            );
+            leftStepLengths.push(leftDist);
+            rightStepLengths.push(rightDist);
+        }
+        
+        const leftVariability = calculateCoefficientOfVariation(leftStepLengths);
+        const rightVariability = calculateCoefficientOfVariation(rightStepLengths);
+        
+        output += `Left Step Variability: ${leftVariability.toFixed(3)}\n`;
+        output += `Right Step Variability: ${rightVariability.toFixed(3)}\n`;
+        
+        return output;
+    }
+
+    // Helper function to calculate coefficient of variation
+    function calculateCoefficientOfVariation(data) {
+        if (data.length === 0) return 0;
+        
+        const mean = data.reduce((a, b) => a + b, 0) / data.length;
+        const variance = data.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / data.length;
+        const stdDev = Math.sqrt(variance);
+        
+        return stdDev / mean;
+    }
+    
+    // Call Groq API
+    async function callGroqAPI(prompt) {
+        const url = 'https://api.groq.com/openai/v1/chat/completions';
+        
+        const requestBody = {
+            model: "llama-3.1-8b-instant",
+            messages: [
+                {
+                    role: "user",
+                    content: prompt
+                }
+            ],
+            temperature: 0.1,
+            max_tokens: 4000,
+            top_p: 1,
+            stream: false
+        };
+        
+        try {
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${groqApiKey}`
+                },
+                body: JSON.stringify(requestBody)
+            });
+            
+            if (!response.ok) {
+                const errorText = await response.text();
+                throw new Error(`API request failed: ${errorText}`);
+            }
+            
+            const data = await response.json();
+            return data.choices[0].message.content;
+        } catch (error) {
+            throw error;
+        }
+    }
+    
+    // Fetch patient data from user profile
+    async function fetchPatientData() {
+        try {
+            const response = await fetch('/api/user_data');
+            if (response.ok) {
+                const data = await response.json();
+                return data.profile || null;
+            }
+            return null;
+        } catch (error) {
+            console.error('Error fetching patient data:', error);
+            return null;
+        }
+    }
+
+    // Generate AI report
+    async function generateAIReport() {
+        groqApiKey = apiKeyInput.value.trim();
+        
+        if (!groqApiKey) {
+            showError('Please enter your Groq API key');
+            return;
+        }
+        
+        if (!groqApiKey.startsWith('gsk_')) {
+            showError('Please enter a valid Groq API key (should start with "gsk_")');
+            return;
+        }
+        
+        if (collectedFrames.length < 10) {
+            showError('Not enough gait data collected. Please collect at least 10 frames.');
+            return;
+        }
+        
+        loading.style.display = 'block';
+        hideAlerts();
+        
+        try {
+            // Fetch patient data
+            const patientData = await fetchPatientData();
+            const gaitData = formatGaitDataForAI();
+            
+            const prompt = `
+    You are a biomechanics expert specializing in gait analysis. Analyze the following gait data and provide a comprehensive report with:
+
+    1. PATIENT INFORMATION:
+    - Age: ${patientData?.age || 'Not Provided'}
+    - Height: ${patientData?.height || 'Not Provided'} cm
+    - Weight: ${patientData?.weight || 'Not Provided'} kg
+    - Gender: ${patientData?.gender || 'Not Provided'}
+    - Medical History: ${patientData?.medicalHistory || 'Not Provided'}
+    - Physical Limitations: ${patientData?.disabilities || 'Not Provided'}
+
+    2. ANALYSIS DETAILS:
+    - Date of Analysis: ${new Date().toLocaleDateString()}
+    - Analysis Type: Gait Analysis
+    - Frames Analyzed: ${collectedFrames.length}
+    - Analysis Duration: ${((collectedFrames[collectedFrames.length-1].timestamp - collectedFrames[0].timestamp) / 1000).toFixed(2)} seconds
+
+    3. EXECUTIVE SUMMARY: Brief overview of the gait pattern and overall assessment
+    4. TEMPORAL-SPATIAL ANALYSIS: Detailed analysis of step length, stride length, cadence, etc.
+    5. JOINT KINEMATICS: Analysis of joint angles and ranges of motion
+    6. SYMMETRY ASSESSMENT: Evaluation of left-right symmetry and balance
+    7. GAIT QUALITY INDICATORS: Assessment of gait smoothness and efficiency
+    8. POTENTIAL ISSUES: Identification of any abnormalities or areas of concern
+    9. RECOMMENDATIONS: Specific, actionable suggestions for improvement
+
+    Please provide a professional, well-structured report that would be useful for both clinicians and patients.
+
+    GAIT ANALYSIS DATA:
+    ${gaitData}
+    `;
+            
+            const aiResponse = await callGroqAPI(prompt);
+            displayAIReport(aiResponse);
+            showSuccess("AI gait analysis report generated successfully!");
+        } catch (error) {
+            console.error("Error generating report:", error);
+            showError(`Error generating report: ${error.message}`);
+        } finally {
+            loading.style.display = 'none';
+        }
+    }
+    
+    // Display AI report
+    function displayAIReport(report) {
+        reportContent.innerHTML = `
+            <div class="data-preview">
+                <h3 class="section-title">Gait Analysis Report</h3>
+                <pre>${report}</pre>
+            </div>
+        `;
+        
+        reportPanel.style.display = 'block';
+        
+        // Scroll to report
+        reportPanel.scrollIntoView({ behavior: 'smooth' });
+    }
+    
+    // Download report
+    function downloadReport() {
+        const reportText = reportContent.textContent;
+        const blob = new Blob([reportText], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'gait-analysis-report.txt';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    }
+    
+    // Save report to MongoDB
+    async function saveReportToDatabase() {
+        if (!currentUser) {
+            showError('No user logged in. Please log in to save reports.');
+            return;
+        }
+        
+        const reportText = reportContent.textContent;
+        
+        try {
+            const response = await fetch('/api/save_report', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    type: 'gait',
+                    content: reportText,
+                    uploaded_at: new Date().toISOString()
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (response.ok) {
+                showSuccess('Gait analysis report saved successfully!');
+            } else {
+                showError(data.error || 'Failed to save report.');
+            }
+        } catch (error) {
+            console.error('Error saving report:', error);
+            showError('Error saving report. Please try again.');
+        }
+    }
+    
+    // Helper functions
+    function showError(message) {
+        errorMessage.textContent = message;
+        errorMessage.style.display = 'block';
+        successMessage.style.display = 'none';
+    }
+    
+    function showSuccess(message) {
+        successMessage.textContent = message;
+        successMessage.style.display = 'block';
+        errorMessage.style.display = 'none';
+    }
+    
+    function hideAlerts() {
+        errorMessage.style.display = 'none';
+        successMessage.style.display = 'none';
+    }
+    
+    // Event listeners
+    uploadBtn.addEventListener('click', () => fileInput.click());
+    
+    fileInput.addEventListener('change', (event) => {
+        const file = event.target.files[0];
+        if (file) {
+            resetGaitData();
+            
+            if (inputVideo.srcObject) {
+                inputVideo.srcObject.getTracks().forEach(track => track.stop());
+                inputVideo.srcObject = null;
+            }
+            
+            inputVideo.src = '';
+            
+            const videoURL = URL.createObjectURL(file);
+            inputVideo.src = videoURL;
+            inputVideo.controls = true;
+            inputVideo.pause();
+            isLiveCamera = false;
+            
+            statusMessage.textContent = "Video uploaded. Click 'Start Analysis' to begin.";
+            startTrackBtn.disabled = false;
+            liveCameraBtn.disabled = false;
+            
+            inputVideo.addEventListener('loadedmetadata', () => {
+                outputCanvas.width = inputVideo.videoWidth;
+                outputCanvas.height = inputVideo.videoHeight;
+            });
+            
+            fileInput.value = '';
+        }
+    });
+    
+    liveCameraBtn.addEventListener('click', startLiveCamera);
+    startTrackBtn.addEventListener('click', startTracking);
+    stopTrackBtn.addEventListener('click', stopTracking);
+    generateReportBtn.addEventListener('click', generateAIReport);
+    downloadReportBtn.addEventListener('click', downloadReport);
+    saveReportBtn.addEventListener('click', saveReportToDatabase);
+    closeReportBtn.addEventListener('click', () => {
+        reportPanel.style.display = 'none';
+    });
+    
+    // Handle video end
+    inputVideo.addEventListener('ended', () => {
+        if (isTracking && !isLiveCamera) {
+            stopTracking();
+            statusMessage.textContent = "Video ended. Gait analysis completed.";
+        }
+    });
+    
+    // Update max frames when input changes
+    framesPerCycleInput.addEventListener('change', updateProgress);
+    
+    // Initialize
+    stopTrackBtn.disabled = true;
+    generateReportBtn.disabled = true;
+    hideAlerts();
+    
+    // Check for MediaPipe and authenticate user
+    window.addEventListener('load', async () => {
+        await checkAuthentication();
+        
+        if (typeof Pose === 'undefined') {
+            showError("MediaPipe Pose not loaded. Please check your internet connection.");
+        }
+    });
+</script>
+</body>
+</html>
